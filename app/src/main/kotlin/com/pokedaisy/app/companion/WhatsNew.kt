@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -71,6 +71,20 @@ object WhatsNew {
                     "New look: pick STICKER, HANDHELD or NIGHT TRAIL in THEME. They are the only themes now, the same three as on Windows.",
                     "HOME: the library opens on your game's card with its tags, region and story, your three save slots and Play.",
                     "SETTINGS: groups down the left and their settings on the right, with search. L and R jump a group.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.2: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_2 = Notes(
+        "0.4.2",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "HOTKEYS: set any action to a button, a key or a combo, up to three each, the same as on Windows.",
+                    "Speed and zoom: Select + Right or Left changes FF speed, Select + Up or Down zooms, Select + R3 toggles zoom.",
                 ),
             ),
         ),
