@@ -402,3 +402,48 @@ fun LookPicker(
 private fun lerp(a: Color, b: Color, f: Float) = Color(
     a.red + (b.red - a.red) * f, a.green + (b.green - a.green) * f, a.blue + (b.blue - a.blue) * f, 1f,
 )
+
+/**
+ * HOTKEYS' wait for a binding in the look (the desktop's card, linux/main.c hk_capture): what to do, the keys pressed
+ * so far ([live], empty = none yet), CLEAR and CANCEL. Every key is the binding's (KeyCapture takes them), so these are
+ * tapped; nothing pressed for 6 seconds cancels, as on the desktop.
+ */
+@Composable
+fun LookKeyCapture(
+    look: RopeLook,
+    dark: Boolean,
+    title: String,
+    live: String,
+    onClear: (() -> Unit)?,
+    onCancel: () -> Unit,
+) {
+    LaunchedEffect(live) { if (live.isEmpty()) { kotlinx.coroutines.delay(6000); onCancel() } }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val phone = maxWidth < 600.dp
+        val t = if (phone) rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f) else rememberLookTheme(look, dark, maxWidth, maxHeight)
+        val c = t.c
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
+            contentAlignment = Alignment.Center,
+        ) {
+            LookCard(t, Modifier.widthIn(max = t.em * 26f).fillMaxWidth(if (phone) 0.92f else 0.6f), fill = c.panel ?: c.card) {
+                Column(Modifier.padding(t.em * 1.1f)) {
+                    LookText(t, sentenceCase(tr(title)), 1.2f, bold = true)
+                    Spacer(Modifier.height(t.em * 0.5f))
+                    LookText(t, tr("Press the buttons or keys"), 0.85f, alpha = 0.67f)
+                    LookText(t, tr("Hold several together for a combo, then let go"), 0.85f, alpha = 0.67f, maxLines = 2)
+                    Spacer(Modifier.height(t.em * 0.7f))
+                    LookText(t, live.ifEmpty { tr("Waiting...") }, 1.3f, bold = live.isNotEmpty(), alpha = if (live.isEmpty()) 0.5f else 1f)
+                    Spacer(Modifier.height(t.em * 0.7f))
+                    LookText(t, tr("Nothing in 6 seconds: nothing changes"), 0.75f, alpha = 0.67f)
+                    Spacer(Modifier.height(t.em * 0.8f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(t.em * 0.6f)) {
+                        if (onClear != null) LookButton(t, sentenceCase(tr("CLEAR")), primary = false, onClick = onClear)
+                        LookButton(t, sentenceCase(tr("CANCEL")), primary = true, onClick = onCancel)
+                    }
+                }
+            }
+        }
+    }
+}

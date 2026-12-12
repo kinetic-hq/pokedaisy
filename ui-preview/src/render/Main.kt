@@ -2138,6 +2138,22 @@ fun main(args: Array<String>) {
         Shot("rope-settings-sticker-1280x800", 1280, 800, 1f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }),
         Shot("rope-settings-sticker-2560x1600", 2560, 1600, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }),
         Shot("rope-settings-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }),
+        Shot("rope-hotkeys-sticker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
+            onNodeWithText("Controls").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("Hotkeys").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        },
+        Shot("rope-hotkeys-handheld-1920x1200", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity() }) {
+            onNodeWithText("Controls").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("Hotkeys").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        },
+        Shot("rope-hotkeys-night-1280x800", 1280, 800, 1f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity() }) {
+            onNodeWithText("Controls").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("Hotkeys").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        },
+        Shot("rope-hotkeys-sticker-2560x1600", 2560, 1600, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
+            onNodeWithText("Controls").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("Hotkeys").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        },
         Shot("rope-settings-picker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
             onNodeWithText("Screen").performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("Theme").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

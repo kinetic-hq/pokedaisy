@@ -80,10 +80,15 @@ When SELECT or START is part of a chord, the game gets it when you let go rather
 | `SLOT PREV` | Previous save state slot | | [ |
 | `FF HOLD` | Fast-forward while held | R2 | Space |
 | `FF TOGGLE` | Fast-forward on or off | | Tab |
+| `FF FASTER` | Raises the fast-forward speed one step (`FF SPEED`: 1.5x, 2x, 3x up to 10x, then max) | SELECT + Right | Page Up |
+| `FF SLOWER` | Lowers the fast-forward speed one step | SELECT + Left | Page Down |
 | `SPEED CYCLE` | Steps the game speed through 1x, 1.5x, 2x, 3x and 4x | L2 | = |
 | `SLOWMO HOLD` | Half speed while held | | minus |
 | `REWIND HOLD` | Plays the last moments backwards (needs `REWIND` on) | | R |
 | `ZOOM` | Steps the zoom (needs `ASPECT` set to `EXPAND`) | R3 (shown as `THUMBR`) | C |
+| `ZOOM TOGGLE` | Zooms in to the level you used last, or back out to 1x (needs `ASPECT` set to `EXPAND`) | SELECT + R3 | |
+| `ZOOM IN` | One zoom step closer | SELECT + Up | . |
+| `ZOOM OUT` | One zoom step further out | SELECT + Down | , |
 | `SOFT RESET` | The game's own soft reset: holds A + B + SELECT + START, back to the title screen. Anything since your last in game save is lost, as on the console | | H |
 | `EXIT GAME` | Leaves the game, back to the library | SELECT + START | Esc |
 | `RESTART GAME` | Starts the game again from its save, like `RESTART GAME` in the companion's `SETTINGS` | | |
@@ -95,6 +100,8 @@ When SELECT or START is part of a chord, the game gets it when you let go rather
 | `DS LAYOUT` | In a DS game on one screen held sideways: steps to the next `DS LAYOUT` (`ONE SCREEN`, `SIDE BY SIDE`, `LARGE + SMALL`, `PICTURE IN PICTURE`, `STACKED`, `TOUCH IN WING`, then round again), its name showing on the game for a moment | R2 | |
 
 `RESTART GAME`, `CLOSE APP`, `COMPANION` and `MUTE` have no buttons until you give them some. `TOUCH SCREEN` and `DS LAYOUT` share L2 and R2 with `SPEED CYCLE` and `FF HOLD`: in a DS game on one screen the triggers are theirs, and everywhere else they're speed's, so changing one never asks you to move the other.
+
+The D-pad combos hold SELECT back the same way, so SELECT + Right never moves you in the game. On a pad whose D-pad is a hat (most Bluetooth controllers), the combos work the same.
 
 The speed hotkeys are explained in [Fast-forward and game speed](fast-forward.md), states and rewind in [Saves](saves.md), and zoom in [Screen](screen.md).
 
@@ -116,6 +123,20 @@ The new buttons replace the hotkey's whole binding, keyboard key included.
 ![The companion's HOTKEYS page with the HOTKEYS switch and every hotkey's buttons](shots/companion-settings-hotkeys.png "HOTKEYS on the companion")
 
 ![The companion's HOTKEYS page with LOAD STATE waiting for keys: SELECT + R1 held, CLEAR LOAD STATE and CANCEL above the list](shots/companion-settings-hotkeys-capture.png "A hotkey waiting for keys on the companion")
+
+### Hotkeys in the Ropeaway looks
+
+With a Ropeaway look (`STICKER`, `HANDHELD` or `NIGHT TRAIL`), Settings > `HOTKEYS` lists the hotkeys by group (Speed, Zoom, Screen, Menus, States, Game), the same page as on Windows. Each row shows every binding it has, up to three, such as `Select + R · F1`. Tap a row that has some and pick:
+
+- `SET NEW BUTTONS` replaces them all with the next buttons you press.
+- `ADD ONE MORE` keeps them and adds another, so a hotkey can have a controller combo and a keyboard key.
+- `CLEAR` takes them all off.
+
+A card asks you to press the buttons or keys. Hold several together for a combo, then let go. If nothing comes in 6 seconds, nothing changes. When the buttons you pick belong to another hotkey, they move to this one, and a line under the page says where from.
+
+A single button that is also the start of a combo (R3 alone and SELECT + R3, say) fires when you let go of it, so the combo can win.
+
+![HOTKEYS in the Sticker look: the hotkeys by group with their buttons](shots/rope-hotkeys-sticker.png "HOTKEYS in a Ropeaway look")
 
 ### When a button is already taken
 

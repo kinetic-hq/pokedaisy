@@ -42,7 +42,11 @@ class Hotkeys private constructor(
         // A DS game on one screen: its touch screen floating over the game (DS LAYOUT), or closed again. L2.
         TOUCH_SCREEN(tk("TOUCH SCREEN")),
         // A DS game on one screen held sideways steps to the next DS LAYOUT (ONE SCREEN, SIDE BY SIDE...). R2.
-        DS_LAYOUT(tk("DS LAYOUT"));
+        DS_LAYOUT(tk("DS LAYOUT")),
+        // FF SPEED a step up / down (INFINITE the last), as the desktop's; SELECT + RIGHT / LEFT, PAGE UP / DOWN.
+        FF_FASTER(tk("FF FASTER")), FF_SLOWER(tk("FF SLOWER")),
+        // EXPAND's 1x and back to the zoom it was at; one step closer / farther (ZOOM goes round).
+        ZOOM_TOGGLE(tk("ZOOM TOGGLE")), ZOOM_IN(tk("ZOOM IN")), ZOOM_OUT(tk("ZOOM OUT"));
 
         /** A DS game's own ([TOUCH_SCREEN], [DS_LAYOUT]): it fires only where it does something ([dsActive]), and there
          * it takes its keys from the other hotkeys on them - L2 / R2, SPEED CYCLE's and FF HOLD's in every other game. */
@@ -57,6 +61,7 @@ class Hotkeys private constructor(
             COMPANION -> NewFeatures.badge(NewFeatures.COMPANION_HOTKEY)
             MUTE -> NewFeatures.badge(NewFeatures.GAME_VOLUME)
             TOUCH_SCREEN, DS_LAYOUT -> NewFeatures.badge(NewFeatures.DS_LAYOUT)
+            FF_FASTER, FF_SLOWER, ZOOM_TOGGLE, ZOOM_IN, ZOOM_OUT -> NewFeatures.badge(NewFeatures.HOTKEY_COMBOS)
             else -> null
         }
         val label get() = name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
@@ -74,6 +79,12 @@ class Hotkeys private constructor(
 
     private val held = HashSet<Int>()
     private val activeChords = HashSet<Pair<Action, Set<Int>>>()
+    /** A key held whose single-key hotkey waits for its let-go: it's also in a combo (R3 of SELECT + R3), so it goes off
+     *  only if no combo did meanwhile (the desktop's linux/hotkeys.c does the same). */
+    private val pending = HashMap<Int, Action>()
+
+    /** [keyCode] is in a chord of two or more keys. */
+    private fun inCombo(keyCode: Int): Boolean = chords.values.any { list -> list.any { it.size > 1 && keyCode in it } }
 
     /** @return press/release events triggered by this key change. */
     fun onKey(keyCode: Int, down: Boolean): List<Event> {
@@ -81,6 +92,7 @@ class Hotkeys private constructor(
         val out = ArrayList<Event>()
         // The DS hotkeys' chords while they're live: theirs, not the other hotkeys' on the same keys.
         val dsTaken = chords.filter { (a, _) -> a.dsOnly && dsActive(a) }.values.flatten().toSet()
+        var comboFired = false
         for ((action, list) in chords) for (chord in list) {
             if (keyCode !in chord) continue
             val satisfied = held.containsAll(chord)
@@ -89,12 +101,19 @@ class Hotkeys private constructor(
             // the screen turned).
             val off = if (action.dsOnly) !dsActive(action) else chord in dsTaken
             if (off && key !in activeChords) continue
+            if (down && satisfied && chord.size == 1 && key !in activeChords && inCombo(keyCode)) {
+                pending[keyCode] = action
+                continue
+            }
             if (satisfied && activeChords.add(key)) {
+                if (chord.size > 1) comboFired = true
                 out.add(Event(action, true))
                 // A held-back key that fired a chord was the hotkey's: the game never gets it.
                 for (k in chord) if (k in heldBack) heldBack[k] = true
             } else if (!satisfied && activeChords.remove(key)) out.add(Event(action, false))
         }
+        if (comboFired) pending.clear()
+        if (!down) pending.remove(keyCode)?.let { out.add(Event(it, true)); out.add(Event(it, false)) }
         toTap.remove(keyCode)
         if (!down) heldBack.remove(keyCode)?.let { spent -> if (!spent) toTap.add(keyCode) }
         return out
@@ -156,7 +175,7 @@ class Hotkeys private constructor(
 
     /** True if this key should be withheld from the game right now (it's part of
      *  a chord whose other members are all held). */
-    fun consumes(keyCode: Int): Boolean = chords.values.any { list ->
+    fun consumes(keyCode: Int): Boolean = keyCode in pending || chords.values.any { list ->
         list.any { chord -> keyCode in chord && (chord - keyCode).all { it in held } }
     }
 
@@ -187,6 +206,12 @@ class Hotkeys private constructor(
             // a DS game doesn't use; elsewhere they stay SPEED CYCLE / FF HOLD ([Action.dsOnly]).
             "touch_screen" to "BUTTON_L2, T",
             "ds_layout" to "BUTTON_R2",
+            // The desktop's too: SELECT and a second button on the pad, the page keys / . / , on a keyboard.
+            "ff_faster" to "BUTTON_SELECT+DPAD_RIGHT, PAGE_UP",
+            "ff_slower" to "BUTTON_SELECT+DPAD_LEFT, PAGE_DOWN",
+            "zoom_toggle" to "BUTTON_SELECT+BUTTON_THUMBR",
+            "zoom_in" to "BUTTON_SELECT+DPAD_UP, PERIOD",
+            "zoom_out" to "BUTTON_SELECT+DPAD_DOWN, COMMA",
         )
 
         /** Whether a DS hotkey ([Action.dsOnly]) does something now (PokeDaisyActivity: a DS game on one screen); off,
@@ -202,6 +227,28 @@ class Hotkeys private constructor(
             // L3 went to the QUICK MENU.
             "slot_prev" to "BUTTON_THUMBL, LEFT_BRACKET",
         )
+
+        /** Bindings an action keeps at most when one is added (the desktop's HK_SLOTS). */
+        const val SLOTS = 3
+
+        /** HOTKEYS' groups in the looks, in the desktop's order (linux/main.c HOTKEY_GROUPS); the desktop's own jobs
+         * (full screen, screenshot, game menu...) aren't here, the app's own (EXIT GAME, CLOSE APP...) are. */
+        val GROUPS: List<Pair<String, List<Action>>> = listOf(
+            "SPEED" to listOf(Action.FF_TOGGLE, Action.FF_HOLD, Action.FF_FASTER, Action.FF_SLOWER, Action.SPEED_CYCLE, Action.SLOWMO_HOLD, Action.REWIND_HOLD),
+            "ZOOM" to listOf(Action.ZOOM_TOGGLE, Action.ZOOM_IN, Action.ZOOM_OUT, Action.ZOOM),
+            "SCREEN" to listOf(Action.TOUCH_SCREEN, Action.DS_LAYOUT),
+            "MENUS" to listOf(Action.QUICK_MENU, Action.COMPANION),
+            "STATES" to listOf(Action.SAVE_STATE, Action.LOAD_STATE, Action.UNDO_SAVE, Action.UNDO_LOAD, Action.SLOT_NEXT, Action.SLOT_PREV),
+            "GAME" to listOf(Action.SOFT_RESET, Action.RESTART_GAME, Action.EXIT_GAME, Action.CLOSE_APP, Action.MUTE),
+        )
+
+        /** A chord as the looks write it, as the desktop does: "BUTTON_SELECT+DPAD_RIGHT" -> "Select + Right". */
+        fun prettyChord(chord: String): String = chord.split('+').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" + ") { k ->
+            when (val n = k.removePrefix("BUTTON_").removePrefix("DPAD_")) {
+                "THUMBL" -> "L3"; "THUMBR" -> "R3"; "L1" -> "L"; "R1" -> "R"
+                else -> if (n.length <= 2) n else n.lowercase().split('_').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
+            }
+        }
 
         private fun file(filesDir: File) = File(filesDir, "hotkeys.properties")
 
@@ -237,14 +284,14 @@ class Hotkeys private constructor(
         }
 
         /** Replace [action]'s binding with the single chord [keyCodes] and persist. */
-        fun setBinding(filesDir: File, action: Action, keyCodes: Collection<Int>, takeFrom: Collection<Action> = emptyList()) =
-            setBindingNamed(filesDir, action, keyCodes.map { keyName(it) }, takeFrom)
+        fun setBinding(filesDir: File, action: Action, keyCodes: Collection<Int>, takeFrom: Collection<Action> = emptyList(), append: Boolean = false) =
+            setBindingNamed(filesDir, action, keyCodes.map { keyName(it) }, takeFrom, append)
 
         /**
          * Replace [action]'s binding with the chord [keyNames] (KEYCODE_ suffixes) and persist; the same
          * chord comes off each of [takeFrom] (the player said MOVE to [clashes]), their other chords stay.
          */
-        fun setBindingNamed(filesDir: File, action: Action, keyNames: Collection<String>, takeFrom: Collection<Action> = emptyList()) {
+        fun setBindingNamed(filesDir: File, action: Action, keyNames: Collection<String>, takeFrom: Collection<Action> = emptyList(), append: Boolean = false) {
             val props = readProps(filesDir)
             val chord = chordOf(keyNames.joinToString("+"))
             for (other in takeFrom) if (other != action) {
@@ -252,7 +299,10 @@ class Hotkeys private constructor(
                     .filter { it.isNotEmpty() && chordOf(it) != chord }
                 props.setProperty(other.prop, kept.joinToString(", "))
             }
-            props.setProperty(action.prop, keyNames.joinToString("+"))
+            // APPEND (HOTKEYS' ADD ONE MORE): first of up to [SLOTS], the others kept after it.
+            val kept = if (!append) emptyList() else props.getProperty(action.prop).orEmpty().split(',').map { it.trim() }
+                .filter { it.isNotEmpty() && chordOf(it) != chord }
+            props.setProperty(action.prop, (listOf(keyNames.joinToString("+")) + kept).take(SLOTS).joinToString(", "))
             writeProps(filesDir, props)
         }
 

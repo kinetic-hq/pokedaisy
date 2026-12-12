@@ -133,7 +133,7 @@ import com.pokedaisy.app.companion.ui.drawPixelRoundRect
 class SettingsActivity : ComponentActivity() {
 
     /** The pages drawn in a Ropeaway look ([LookSettingsPage]); the rest keep the pixel OPTION windows for now. */
-    private val LOOK_SCREENS get() = setOf(Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS)
+    private val LOOK_SCREENS get() = setOf(Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS, Screen.HOTKEYS)
 
     private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY }
 
@@ -682,12 +682,14 @@ class SettingsActivity : ComponentActivity() {
             Screen.SPEED -> speedRows()
             Screen.DISPLAY -> displayRows()
             Screen.FOLDERS -> folderRows()
+            Screen.HOTKEYS -> hotkeyRows()
             else -> homeRows()
         }
         val title = when (screen) {
             Screen.SPEED -> tk("SPEED OPTIONS")
             Screen.DISPLAY -> tk("DISPLAY OPTIONS")
             Screen.FOLDERS -> tk("FOLDERS")
+            Screen.HOTKEYS -> tk("HOTKEYS")
             else -> tk("SETTINGS")
         }
         val home = screen == Screen.HOME
@@ -698,6 +700,64 @@ class SettingsActivity : ComponentActivity() {
                 if (tab && home) finishTab(com.pokedaisy.app.companion.ui.LibrarySection.GAMES) else { capture.cancel(); goBack() }
             },
             search = home,
+            footer = if (screen == Screen.HOTKEYS) hotkeyNote else null,
+        )
+        // HOTKEYS' card: the keys pressed so far, CLEAR and CANCEL (KeyCapture takes every key meanwhile).
+        capture.request?.takeIf { screen == Screen.HOTKEYS }?.let { r ->
+            com.pokedaisy.app.companion.ui.look.LookKeyCapture(
+                look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, r.title,
+                Hotkeys.prettyChord(capture.keys.joinToString("+") { Hotkeys.keyName(it) }),
+                onClear = r.onClear?.let { { capture.clear() } }, onCancel = { capture.cancel() },
+            )
+        }
+    }
+
+    /** HOTKEYS in the looks: the line under the page ("Moved here from ..."), cleared on the next change. */
+    private var hotkeyNote by mutableStateOf<String?>(null)
+
+    /** HOTKEYS in the looks, as the desktop's page: the jobs by group, each with every binding it has; a row with some
+     * asks SET NEW BUTTONS / ADD ONE MORE / CLEAR, then the card waits for the keys. A chord another job had moves here
+     * (the line under the page says from where), as on the desktop. */
+    private fun hotkeyRows(): List<SettingRow> {
+        val raw = Hotkeys.load(filesRoot).rawBindings
+        fun capture(action: Hotkeys.Action, append: Boolean) = capture.start(
+            com.pokedaisy.app.companion.KeyCapture.Request(
+                action.title, chord = true,
+                onDone = { keys ->
+                    val names = keys.map { Hotkeys.keyName(it) }
+                    val taken = Hotkeys.clashes(Hotkeys.load(filesRoot).rawBindings, action, names)
+                    Hotkeys.setBinding(filesRoot, action, keys, takeFrom = taken, append = append)
+                    hotkeyNote = taken.firstOrNull()?.let { tr("Moved here from {0}", tr(it.title)) }
+                    revision++
+                },
+                onClear = { Hotkeys.clearBinding(filesRoot, action); hotkeyNote = null; revision++ },
+            ),
+        )
+        val on = prefs.hotkeysEnabled
+        return Hotkeys.GROUPS.flatMap { (group, actions) ->
+            listOf(groupTitle(tk(group))) + actions.map { a ->
+                val chords = raw[a].orEmpty()
+                SettingRow(
+                    a.title, if (chords.isEmpty()) tk("NONE") else chords.joinToString(" · ", transform = Hotkeys::prettyChord),
+                    enabled = on, labelBadge = a.badge,
+                ) {
+                    if (chords.isEmpty()) capture(a, append = false)
+                    else {
+                        val how = listOf(tk("SET NEW BUTTONS"), tk("ADD ONE MORE"), tk("CLEAR"))
+                        selector = Selector(a.title, how, "") { pick ->
+                            when (how.indexOf(pick)) {
+                                0 -> capture(a, append = false)
+                                1 -> capture(a, append = true)
+                                else -> { Hotkeys.clearBinding(filesRoot, a); hotkeyNote = null }
+                            }
+                        }
+                    }
+                }
+            }
+        } + listOf(
+            groupTitle(tk("ALL")),
+            // Off, the binds stay as they are, greyed out, and every key goes to the game.
+            SettingRow(tk("HOTKEYS"), if (on) tk("ON") else tk("OFF")) { capture.cancel(); prefs.hotkeysEnabled = !on; revision++ },
         )
     }
 
@@ -987,7 +1047,7 @@ class SettingsActivity : ComponentActivity() {
             *coopRows().toTypedArray(),
             groupTitle(tk("CONTROLS")),
             SettingRow(tk("GAME BUTTONS"), null, subtitle = "Key bindings: which button presses A, B, START...", opensPage = true) { screen = Screen.CONTROLS },
-            SettingRow(tk("HOTKEYS"), onOff(prefs.hotkeysEnabled), opensPage = true, subtitle = "Button combos for states, FF and more") { screen = Screen.HOTKEYS },
+            SettingRow(tk("HOTKEYS"), onOff(prefs.hotkeysEnabled), opensPage = true, subtitle = "Button combos for states, FF and more", labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.HOTKEY_COMBOS)) { screen = Screen.HOTKEYS },
             SettingRow(tk("QUICK MENU"), null, subtitle = "Actions on a held button", labelBadge = com.pokedaisy.app.companion.ui.quickMenuBadge(), opensPage = true) { screen = Screen.QUICK_MENU },
             // The on-screen buttons: when they show, layouts, size, extras, EDIT LAYOUT; the game picks it up on resume.
             SettingRow(tk("TOUCH CONTROLS"), prefs.touchControlsStyle.show.label, labelBadge = com.pokedaisy.app.companion.ui.touchControlsBadge(), opensPage = true, subtitle = "The on-screen buttons: layout, look, skins") { screen = Screen.TOUCH },
