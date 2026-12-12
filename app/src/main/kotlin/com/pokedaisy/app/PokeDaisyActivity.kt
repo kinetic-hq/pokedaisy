@@ -85,6 +85,9 @@ import com.pokedaisy.app.companion.data.isGen1
  *
  * Drop one `.gba` into `Android/data/com.ropeaway.app/files/roms/`.
  */
+/** FF SPEED's steps, slowest first and INFINITE (0) last: FF FASTER / FF SLOWER walk them. */
+private val FF_STEPS = floatArrayOf(1.5f, 2f, 3f, 4f, 5f, 6f, 8f, 10f, 0f)
+
 class PokeDaisyActivity : Activity() {
 
     private val input = GbaInput()
@@ -4965,9 +4968,33 @@ class PokeDaisyActivity : Activity() {
             if (GbaInput.motionBits(event)?.let { it != 0 } == true) return true
             quickStickHold = false
         }
+        // The hat (a pad's D-pad sent as an axis): its directions as D-pad keys for the hotkeys, so SELECT + RIGHT
+        // works on every pad; a direction a combo took stays the hotkey's until it's let go.
+        if (event.isFromSource(InputDevice.SOURCE_JOYSTICK) && hatHotkeys(event)) return true
         if (GbaInput.motionBits(event)?.let { it != 0 } == true) letHeldBackThrough()
         if (input.onMotion(event)) return true
         return super.onGenericMotionEvent(event)
+    }
+
+    /** The hat's directions held now (as D-pad keycodes), and those a hotkey combo took. */
+    private val hatHeld = HashSet<Int>()
+    private val hatTaken = HashSet<Int>()
+
+    /** The hat's changes to the hotkeys as D-pad keys ([hotkeyTakes]); true while a direction held is a combo's. */
+    private fun hatHotkeys(event: MotionEvent): Boolean {
+        val hx = event.getAxisValue(MotionEvent.AXIS_HAT_X)
+        val hy = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
+        val now = buildSet {
+            if (hx < -0.5f) add(KeyEvent.KEYCODE_DPAD_LEFT)
+            if (hx > 0.5f) add(KeyEvent.KEYCODE_DPAD_RIGHT)
+            if (hy < -0.5f) add(KeyEvent.KEYCODE_DPAD_UP)
+            if (hy > 0.5f) add(KeyEvent.KEYCODE_DPAD_DOWN)
+        }
+        for (k in hatHeld - now) { hotkeyTakes(k, false); hatTaken.remove(k) }
+        for (k in now - hatHeld) if (hotkeyTakes(k, true)) hatTaken.add(k)
+        hatHeld.clear()
+        hatHeld.addAll(now)
+        return hatTaken.isNotEmpty()
     }
 
     /** An analog trigger as its key. A pad that also sends the key itself is harmless: the hotkeys
@@ -5053,6 +5080,8 @@ class PokeDaisyActivity : Activity() {
             }
             Hotkeys.Action.TOUCH_SCREEN -> if (e.pressed) { com.pokedaisy.app.companion.FeatureTips.used(TipId.DS_TRIGGERS); toggleDsTouch() }
             Hotkeys.Action.DS_LAYOUT -> if (e.pressed) { com.pokedaisy.app.companion.FeatureTips.used(TipId.DS_TRIGGERS); nextDsLayout() }
+            Hotkeys.Action.FF_FASTER, Hotkeys.Action.FF_SLOWER -> if (e.pressed) ffStep(if (e.action == Hotkeys.Action.FF_FASTER) 1 else -1)
+            Hotkeys.Action.ZOOM_IN, Hotkeys.Action.ZOOM_OUT, Hotkeys.Action.ZOOM_TOGGLE -> if (e.pressed) zoomHotkey(e.action)
         }
     }
 
@@ -5068,6 +5097,30 @@ class PokeDaisyActivity : Activity() {
     private fun zoomStep() = runCatching {
         if (!view.wide) showHud(com.pokedaisy.app.companion.i18n.tr("Zoom needs ASPECT > EXPAND"))
         else zoomTo((view.camera.level + 1) % view.camera.levels().size.coerceAtLeast(1))
+    }
+
+    /** FF FASTER / FF SLOWER: FF SPEED a step up or down ([FF_STEPS], INFINITE last), kept as SETTINGS keeps it. */
+    private fun ffStep(dir: Int) {
+        val prefs = Prefs(this)
+        val at = FF_STEPS.indexOfFirst { it == prefs.ffMaxSpeed }.let { if (it < 0) FF_STEPS.indexOfFirst { s -> s > prefs.ffMaxSpeed && s > 0f }.coerceAtLeast(0) else it }
+        val v = FF_STEPS[(at + dir).coerceIn(0, FF_STEPS.size - 1)]
+        prefs.ffMaxSpeed = v
+        if (::engine.isInitialized) engine.ffMaxSpeed = v
+        val label = if (v <= 0f) com.pokedaisy.app.companion.i18n.tr("INFINITE") else if (v % 1f == 0f) "${v.toInt()}×" else "$v×"
+        showHud(com.pokedaisy.app.companion.i18n.tr("Fast-forward speed {0}", label))
+    }
+
+    /** ZOOM IN / ZOOM OUT a step; ZOOM TOGGLE to 1x and back to the zoom it was at (none yet: the farthest). */
+    private var zoomBack = -1
+    private fun zoomHotkey(action: Hotkeys.Action) = runCatching {
+        if (!view.wide) { showHud(com.pokedaisy.app.companion.i18n.tr("Zoom needs ASPECT > EXPAND")); return@runCatching }
+        val last = (view.camera.levels().size - 1).coerceAtLeast(0)
+        val level = view.camera.level
+        zoomTo(when (action) {
+            Hotkeys.Action.ZOOM_IN -> level - 1
+            Hotkeys.Action.ZOOM_OUT -> level + 1
+            else -> if (level > 0) { zoomBack = level; 0 } else if (zoomBack in 1..last) zoomBack else last
+        }.coerceIn(0, last))
     }
 
     /** EXPAND's zoom step [step] (the hotkey's next one, or SETTINGS > ZOOM's pick), kept for this game. */

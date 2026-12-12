@@ -10107,7 +10107,7 @@ static void hk_code_name(int code, char *out, size_t size) {
       int key;
       const char *name;
     } MARKS[] = {{SDLK_PERIOD, "Period"},       {SDLK_COMMA, "Comma"},         {SDLK_EQUALS, "Equals"},
-                 {SDLK_MINUS, "Minus"},         {SDLK_LEFTBRACKET, "Left bracket"}, {SDLK_RIGHTBRACKET, "Right bracket"},
+                 {SDLK_MINUS, "Minus"},         {SDLK_LEFTBRACKET, "Left Bracket"}, {SDLK_RIGHTBRACKET, "Right Bracket"},
                  {SDLK_SLASH, "Slash"},         {SDLK_BACKSLASH, "Backslash"}, {SDLK_SEMICOLON, "Semicolon"},
                  {SDLK_QUOTE, "Quote"},         {SDLK_BACKQUOTE, "Backquote"}};
     for (size_t i = 0; i < sizeof MARKS / sizeof *MARKS; i++)

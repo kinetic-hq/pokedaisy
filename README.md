@@ -724,7 +724,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   states, screenshot, full screen, DS layout, swap screens, zoom in / out. `HOTKEYS` lists every job by group
   (Speed, Zoom, Screen, Menus, States, Game) with up to three keyboard keys, buttons or combos each (`SELECT` + R,
   F1), set by pressing them, and adds `FF FASTER` / `FF SLOWER`, `ZOOM TOGGLE`, `LEAVE FULLSCREEN` and
-  `QUICK MENU` (`DATA/hotkeys.ini`). EXPAND's camera eases in for text,
+  `QUICK MENU` (`DATA/hotkeys.ini`). The Android app's `HOTKEYS` page in the Ropeaway looks is the same page,
+  with `FF FASTER` / `FF SLOWER`, `ZOOM TOGGLE`, `ZOOM IN` / `ZOOM OUT` and the same controller combos (`SELECT` +
+  the D-pad, `SELECT` + R3). EXPAND's camera eases in for text,
   menus and battles and back out after, like the Android app's.
 - **Touch and orientation** on the desktop host: touch and the mouse on the game list, menus and companion,
   `GAME TOUCH` (`DS SCREEN ONLY` / `OFF`) for the game itself, and `ORIENTATION` turning the whole picture and touch
