@@ -429,7 +429,7 @@ void settings_view_draw(struct ukit *u, const struct uk_look *l, int ow, int oh,
   }
   // The foot: the page's hint, then the buttons.
   char keys[160];
-  snprintf(keys, sizeof keys, "%s", two ? "A Choose · B Back · L / R Group" : "A Choose · B Back");
+  snprintf(keys, sizeof keys, "%s", v->foot ? v->foot : two ? "A Choose · B Back · L / R Group" : "A Choose · B Back");
   float fpx = 0.75f * em, fy = oh - footH + (footH - fpx * 1.15f) / 2;
   float kw = uk_text_width(u, l->face, false, fpx, keys);
   uk_text_alpha(u, l->face, false, fpx, ow - pad - kw, fy, l->panel ? l->onBar : page_ink(l), 170, keys, 0);

@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[843] = {
+const struct pd_tr_entry pd_tr_table[844] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -121,6 +121,7 @@ const struct pd_tr_entry pd_tr_table[843] = {
     { "CHEEVOS", { "CHEEVOS", "SUCCÈS", "ERFOLGE", "TROFEI", "LOGROS", "TROFÉUS", "TROFÉUS" } },
     { "CHOOSE A PICTURE", { "CHOOSE A PICTURE", "CHOISIR UNE IMAGE", "BILD WÄHLEN", "SCEGLI UN'IMMAGINE", "ELEGIR IMAGEN", "ESCOLHER IMAGEM", "ESCOLHER IMAGEM" } },
     { "CLASSIC", { "CLASSIC", "CLASSIQUE", "KLASSISCH", "CLASSICO", "CLÁSICO", "CLÁSSICO", "CLÁSSICO" } },
+    { "CLEAR", { "CLEAR", "EFFACER", "LEEREN", "CANCELLA", "BORRAR", "LIMPAR", "LIMPAR" } },
     { "CLOSE", { "CLOSE", "FERMER", "SCHLIESSEN", "CHIUDI", "CERRAR", "FECHAR", "FECHAR" } },
     { "CLOSE GAME", { "CLOSE GAME", "QUITTER LE JEU", "SPIEL BEENDEN", "CHIUDI GIOCO", "CERRAR JUEGO", "FECHAR JOGO", "FECHAR JOGO" } },
     { "COINS", { "COINS", "JETONS", "MÜNZEN", "GETTONI", "FICHAS", "FICHAS", "FICHAS" } },
@@ -200,7 +201,6 @@ const struct pd_tr_entry pd_tr_table[843] = {
     { "EXPAND", { "EXPAND", "ÉTENDRE", "ERWEITERN", "ESPANDI", "AMPLIAR", "EXPANDIR", "EXPANDIR" } },
     { "EXPAND draws the map past the game's edges, so the whole screen is the game. No black bars, nothing stretched.", { "EXPAND draws the map past the game's edges, so the whole screen is the game. No black bars, nothing stretched.", "ÉTENDRE dessine la carte au-delà des bords du jeu : tout l'écran devient le jeu. Ni bandes noires, ni étirement.", "ERWEITERN zeichnet die Karte über den Rand des Spiels hinaus, der ganze Bildschirm ist Spiel. Keine schwarzen Balken, nichts verzerrt.", "ESPANDI disegna la mappa oltre i bordi del gioco: tutto lo schermo è il gioco. Niente bande nere, niente stirato.", "AMPLIAR dibuja el mapa más allá de los bordes del juego: toda la pantalla es el juego. Sin barras negras ni estirar.", "EXPANDIR desenha o mapa além das bordas do jogo: a tela toda é o jogo. Sem barras pretas, nada esticado.", "EXPANDIR desenha o mapa para lá das margens do jogo: o ecrã todo é o jogo. Sem barras pretas, nada esticado." } },
     { "EXPORT", { "EXPORT", "EXPORTER", "EXPORTIEREN", "ESPORTA", "EXPORTAR", "EXPORTAR", "EXPORTAR" } },
-    { "EXTRA BUTTONS", { "EXTRA BUTTONS", "BOUTONS EN PLUS", "ZUSATZTASTEN", "TASTI EXTRA", "BOTONES EXTRA", "BOTÕES EXTRAS", "BOTÕES EXTRA" } },
     { "Escort to {0}", { "Escort to {0}", "Escorter jusqu'à {0}", "Zu {0} begleiten", "Scortare da {0}", "Escoltar hasta {0}", "Escoltar até {0}", "Escoltar até {0}" } },
     { "Every boss is beaten", { "Every boss is beaten", "Tous les boss sont battus", "Alle Bosse besiegt", "Tutti i boss battuti", "Todos los jefes vencidos", "Todos os chefes vencidos", "Todos os chefes vencidos" } },
     { "Every boss is beaten.", { "Every boss is beaten.", "Tous les boss sont battus.", "Alle Bosse besiegt.", "Tutti i boss sconfitti.", "Todos los jefes derrotados.", "Todos os chefes foram derrotados.", "Todos os chefes foram derrotados." } },
@@ -567,6 +567,7 @@ const struct pd_tr_entry pd_tr_table[843] = {
     { "REPEL STEPS", { "REPEL STEPS", "PAS DE REPOUSSE", "SCHUTZSCHRITTE", "PASSI REPELLENTE", "PASOS DE REPELENTE", "PASSOS DE REPELENTE", "PASSOS DE REPELENTE" } },
     { "RESCUE TEAM", { "RESCUE TEAM", "ÉQUIPE DE SECOURS", "RETTUNGSTEAM", "SQUADRA DI SOCCORSO", "EQUIPO DE RESCATE", "EQUIPE DE RESGATE", "EQUIPA DE RESGATE" } },
     { "RESERVE", { "RESERVE", "RÉSERVE", NULL, "RISERVA", "RESERVA", "RESERVA", "RESERVA" } },
+    { "RESET HOTKEYS?", { "RESET HOTKEYS?", "RÉINIT. RACCOURCIS ?", "HOTKEYS ZURÜCKSETZEN?", "RIPRISTINARE TASTI RAPIDI?", "¿RESTABLECER ATAJOS?", "REDEFINIR ATALHOS?", "REPOR ATALHOS?" } },
     { "RESETS", { "RESETS", NULL, NULL, "RESET", "REINICIOS", NULL, NULL } },
     { "RESIST", { "RESIST", "RÉSISTE", "RESISTENT", "RESISTE", "RESISTE", "RESISTE", "RESISTE" } },
     { "RESISTS", { "RESISTS", "RÉSISTE", "RESISTENT", "RESISTE", "RESISTE", "RESISTE A", "RESISTE A" } },
@@ -847,4 +848,4 @@ const struct pd_tr_entry pd_tr_table[843] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 843;
+const int pd_tr_table_count = 844;

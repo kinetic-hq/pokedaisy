@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char* const KEYS[PD_NEW_COUNT] = {"cheats", "home", "quickhatch", "wildpin", "shinyhunt", "spoilers", "levelupall", "docked", "sharecard", "apptheme", "missions", "dsachievements", "switchgame", "halloffame", "gamelook", "shaderpreset", "achievements", "journey", "discord", "challenges", "slowmotion", "skipanims", "savebackups", "recap", "battlecalc", "buttonprofiles", "battlebuttons", "language", "tips", "collection", "view", "mylook", "customize", "mysterydungeon", "dsresolution", "pcbook", "hacksaves", "gen5saves", "saveslots", "looks", "libraryview"};
+static const char* const KEYS[PD_NEW_COUNT] = {"cheats", "home", "quickhatch", "wildpin", "shinyhunt", "spoilers", "levelupall", "docked", "sharecard", "apptheme", "missions", "dsachievements", "switchgame", "halloffame", "gamelook", "shaderpreset", "achievements", "journey", "discord", "challenges", "slowmotion", "skipanims", "savebackups", "recap", "battlecalc", "buttonprofiles", "battlebuttons", "language", "tips", "collection", "view", "mylook", "customize", "mysterydungeon", "dsresolution", "pcbook", "hacksaves", "gen5saves", "saveslots", "looks", "libraryview", "hotkeycombos"};
 // pd_new_tags hands the tags back as an unsigned long long's bits: past 64 it needs a wider type.
 _Static_assert(PD_NEW_COUNT <= 64, "PD_NEW_* bits fit an unsigned long long");
 

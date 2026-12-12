@@ -721,7 +721,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   a tap on R3 switches WINGS / BATTLE WINGS (in a DS game it steps the DS layouts, skipping any that look the same
   on your screen), a hold picks a view; the triggers, sticks and extra
   buttons (GUIDE, SHARE, back paddles) can each be given a job in `HOTKEYS`: game menu, companion, fast forward,
-  states, screenshot, full screen, DS layout, swap screens, zoom in / out. EXPAND's camera eases in for text,
+  states, screenshot, full screen, DS layout, swap screens, zoom in / out. `HOTKEYS` lists every job by group
+  (Speed, Zoom, Screen, Menus, States, Game) with up to three keyboard keys, buttons or combos each (`SELECT` + R,
+  F1), set by pressing them, and adds `FF FASTER` / `FF SLOWER`, `ZOOM TOGGLE`, `LEAVE FULLSCREEN` and
+  `QUICK MENU` (`DATA/hotkeys.ini`). EXPAND's camera eases in for text,
   menus and battles and back out after, like the Android app's.
 - **Touch and orientation** on the desktop host: touch and the mouse on the game list, menus and companion,
   `GAME TOUCH` (`DS SCREEN ONLY` / `OFF`) for the game itself, and `ORIENTATION` turning the whole picture and touch

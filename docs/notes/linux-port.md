@@ -573,3 +573,12 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
 - **GCC 16** (2026-12-12): MSYS2 and the TrimUI image moved to GCC 16, whose `-Wformat-truncation` flags bounded
   `snprintf`s of paths and labels (main.c settings_page strays, the HOME save line) and broke every build under
   `-Werror`. `PD_WARNINGS` in CMakeLists.txt keeps it a warning (`-Wno-error=format-truncation`) for the host and tests.
+- HOTKEYS by action (2026-12-12): `linux/hotkeys.c` is the keys-and-combos engine (`DATA/hotkeys.ini`, up to 3
+  bindings an action, a binding up to 3 codes: an SDL keycode, or `HK_PAD(button)` with `REMAP_PAD_LT/RT` for the
+  triggers). settings.ini's `hotkeys=` (the pad's extra buttons, L3, R3, LT, RT alone) is still read by the DS loop,
+  the fan-game loop and `stick_hotkeys`: a captured single one of those goes there (`hk_bind`), everything else to
+  hotkeys.ini, and the page shows both on each action's row. `hk_input()` runs from `events()` only while `hkGame`
+  (set around the GB / GBA loop's own `events()` call) and from `ds_host_event`; it holds back SELECT / START that
+  start a combo (tap on let-go, `hkTapBits`). A new action: append to the HA_ enum, HOTKEY_ACTIONS,
+  HOTKEY_FILE_NAMES and HOTKEY_GROUPS, bump `PD_HOTKEY_ACTIONS` (32 is the cap: `hostActions` is a bit each).
+  Headless capture card: `POCKET_HOTKEY_BIND="pad:back+pad:start"`; page: `POCKET_MENU_KEYS="D A    Y ] ] D A"`.

@@ -584,12 +584,52 @@ static void test_hotkey_names(void) {
   }
   turboRate=15;held=0;
   assert(!strcmp(HOTKEY_ACTIONS[HA_RUN_TOGGLE],"RUN TOGGLE"));
-  assert(HA_RUN_TOGGLE==PD_HOTKEY_ACTIONS-1 && HA_RUN_TOGGLE<32); // hostActions is a bit each
+  assert(HA_QUICK_MENU==PD_HOTKEY_ACTIONS-1 && HA_QUICK_MENU<32); // hostActions is a bit each
   puts("PASS HOTKEYS: every action named");
+}
+// HOTKEYS' keys and combos over a GB / GBA game: SELECT + R saves a state and the game never sees either; SELECT
+// alone still reaches it, as a tap once let go; PAGE UP is FF FASTER; every name is in hotkeys.ini's list.
+static void test_hotkey_combos(void) {
+  for(int i=1;i<PD_HOTKEY_ACTIONS;i++)assert(HOTKEY_FILE_NAMES[i] && *HOTKEY_FILE_NAMES[i]);
+  remap_defaults(&remap,true,true);
+  hk_defaults(&hkBinds);hk_reset(&hkState);hostActions=0;held=pressed=0;
+  SDL_Event e;memset(&e,0,sizeof e);
+  hkGame=true;
+  e.type=SDL_CONTROLLERBUTTONDOWN;e.cbutton.button=SDL_CONTROLLER_BUTTON_BACK;assert(SDL_PushEvent(&e)==1);events();
+  assert(!(held&(1u<<SELECT))); // held back: maybe a combo
+  e.cbutton.button=SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;assert(SDL_PushEvent(&e)==1);events();
+  assert(hostActions&(1u<<HA_SAVE_STATE));assert(!(held&(1u<<R)) && !(held&(1u<<SELECT)));
+  assert(hk_game_mask()&(1u<<R));
+  e.type=SDL_CONTROLLERBUTTONUP;assert(SDL_PushEvent(&e)==1);events();
+  e.cbutton.button=SDL_CONTROLLER_BUTTON_BACK;assert(SDL_PushEvent(&e)==1);events();
+  assert(!(held&(1u<<SELECT)) && !hkTapBits); // the combo's: no tap
+  hostActions=0;
+  // SELECT alone: a tap.
+  e.type=SDL_CONTROLLERBUTTONDOWN;assert(SDL_PushEvent(&e)==1);events();
+  e.type=SDL_CONTROLLERBUTTONUP;assert(SDL_PushEvent(&e)==1);events();
+  assert((held&(1u<<SELECT)) && down(SELECT) && hkTapBits);
+  hkTapAt=SDL_GetTicks();events();assert(!(held&(1u<<SELECT)));
+  // SELECT then A: SELECT goes in with A (the games' own A + B + SELECT + START).
+  e.type=SDL_CONTROLLERBUTTONDOWN;assert(SDL_PushEvent(&e)==1);events();
+  e.cbutton.button=SDL_CONTROLLER_BUTTON_B;assert(SDL_PushEvent(&e)==1);events();
+  assert((held&(1u<<SELECT)) && (held&(1u<<A)));
+  e.type=SDL_CONTROLLERBUTTONUP;assert(SDL_PushEvent(&e)==1);e.cbutton.button=SDL_CONTROLLER_BUTTON_BACK;assert(SDL_PushEvent(&e)==1);events();
+  assert(!(held&((1u<<SELECT)|(1u<<A))));
+  // A keyboard key: PAGE UP, FF FASTER; the game's own keys unchanged.
+  memset(&e,0,sizeof e);e.type=SDL_KEYDOWN;e.key.keysym.sym=SDLK_PAGEUP;assert(SDL_PushEvent(&e)==1);events();
+  assert(hostActions&(1u<<HA_FF_FASTER));
+  e.type=SDL_KEYUP;assert(SDL_PushEvent(&e)==1);events();
+  // Not over a game (a menu): nothing goes off, the key is the menu's.
+  hkGame=false;hostActions=0;
+  e.type=SDL_KEYDOWN;e.key.keysym.sym=SDLK_F1;assert(SDL_PushEvent(&e)==1);events();assert(!hostActions);
+  e.type=SDL_KEYUP;assert(SDL_PushEvent(&e)==1);events();
+  held=pressed=0;hostActions=0;
+  puts("PASS HOTKEYS: combos, SELECT held back, keyboard keys");
 }
 int main(int argc,char** argv) {
   test_hotkey_names();
   test_remap_keys();
+  test_hotkey_combos();
   test_modal_focus();
   test_wide_window();
   test_companion_size();
