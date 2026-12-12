@@ -126,11 +126,10 @@ The new buttons replace the hotkey's whole binding, keyboard key included.
 
 ### Hotkeys in the Ropeaway looks
 
-With a Ropeaway look (`STICKER`, `HANDHELD` or `NIGHT TRAIL`), Settings > `HOTKEYS` lists the hotkeys by group (Speed, Zoom, Screen, Menus, States, Game), the same page as on Windows. Each row shows every binding it has, up to three, such as `Select + R · F1`. Tap a row that has some and pick:
+With a Ropeaway look (`STICKER`, `HANDHELD` or `NIGHT TRAIL`), Settings > `HOTKEYS` lists the hotkeys by group (Speed, Zoom, Screen, Menus, States, Game), the same page as on Windows. Each row has two columns: `Controller` and `Keyboard`. The keyboard column shows only while a keyboard is connected. Tap a row and pick:
 
-- `SET NEW BUTTONS` replaces them all with the next buttons you press.
-- `ADD ONE MORE` keeps them and adds another, so a hotkey can have a controller combo and a keyboard key.
-- `CLEAR` takes them all off.
+- `SET CONTROLLER` or `SET KEYBOARD` replaces that column with the next buttons or keys you press. The other column stays as it was.
+- `CLEAR CONTROLLER` or `CLEAR KEYBOARD` empties that column.
 
 A card asks you to press the buttons or keys. Hold several together for a combo, then let go. If nothing comes in 6 seconds, nothing changes. When the buttons you pick belong to another hotkey, they move to this one, and a line under the page says where from.
 

@@ -284,14 +284,19 @@ class Hotkeys private constructor(
         }
 
         /** Replace [action]'s binding with the single chord [keyCodes] and persist. */
-        fun setBinding(filesDir: File, action: Action, keyCodes: Collection<Int>, takeFrom: Collection<Action> = emptyList(), append: Boolean = false) =
-            setBindingNamed(filesDir, action, keyCodes.map { keyName(it) }, takeFrom, append)
+        fun setBinding(
+            filesDir: File, action: Action, keyCodes: Collection<Int>, takeFrom: Collection<Action> = emptyList(),
+            append: Boolean = false, replaceKind: Boolean = false,
+        ) = setBindingNamed(filesDir, action, keyCodes.map { keyName(it) }, takeFrom, append, replaceKind)
 
         /**
          * Replace [action]'s binding with the chord [keyNames] (KEYCODE_ suffixes) and persist; the same
          * chord comes off each of [takeFrom] (the player said MOVE to [clashes]), their other chords stay.
          */
-        fun setBindingNamed(filesDir: File, action: Action, keyNames: Collection<String>, takeFrom: Collection<Action> = emptyList(), append: Boolean = false) {
+        fun setBindingNamed(
+            filesDir: File, action: Action, keyNames: Collection<String>, takeFrom: Collection<Action> = emptyList(),
+            append: Boolean = false, replaceKind: Boolean = false,
+        ) {
             val props = readProps(filesDir)
             val chord = chordOf(keyNames.joinToString("+"))
             for (other in takeFrom) if (other != action) {
@@ -300,9 +305,23 @@ class Hotkeys private constructor(
                 props.setProperty(other.prop, kept.joinToString(", "))
             }
             // APPEND (HOTKEYS' ADD ONE MORE): first of up to [SLOTS], the others kept after it.
-            val kept = if (!append) emptyList() else props.getProperty(action.prop).orEmpty().split(',').map { it.trim() }
-                .filter { it.isNotEmpty() && chordOf(it) != chord }
+            // REPLACE KIND (HOTKEYS' columns): in place of the chords of the same kind only, the other column's kept.
+            val pad = isPadChord(keyNames.joinToString("+"))
+            val kept = if (!append && !replaceKind) emptyList() else props.getProperty(action.prop).orEmpty().split(',').map { it.trim() }
+                .filter { it.isNotEmpty() && chordOf(it) != chord && (append || isPadChord(it) != pad) }
             props.setProperty(action.prop, (listOf(keyNames.joinToString("+")) + kept).take(SLOTS).joinToString(", "))
+            writeProps(filesDir, props)
+        }
+
+        /** A chord the controller presses (a gamepad button or the D-pad in it); else the keyboard's. */
+        fun isPadChord(chord: String): Boolean =
+            chord.split('+').any { val k = it.trim().uppercase(); k.startsWith("BUTTON_") || k.startsWith("DPAD_") }
+
+        /** [action]'s chords of one kind come off (HOTKEYS' CLEAR CONTROLLER / CLEAR KEYBOARD); the others stay. */
+        fun clearKind(filesDir: File, action: Action, pad: Boolean) {
+            val props = readProps(filesDir)
+            val have = props.getProperty(action.prop).orEmpty() // the defaults filled in by readProps
+            props.setProperty(action.prop, have.split(',').map { it.trim() }.filter { it.isNotEmpty() && isPadChord(it) != pad }.joinToString(", "))
             writeProps(filesDir, props)
         }
 

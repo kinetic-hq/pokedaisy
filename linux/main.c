@@ -2271,6 +2271,8 @@ static void kit_menu_present(void) {
     kitView.logo = kitLogo;
     kitView.cased = settings_view_case;
     kitView.foot = kitFoot;
+    kitView.cols[0] = "Controller";
+    kitView.cols[1] = "Keyboard";
     settings_view_draw(homeKit, &kitLook, ow, oh, &kitView);
     kitHitsFor = kitMenu;
     if (SDL_GetTicks() < messageUntil) { // a notice: a card along the bottom
@@ -10176,17 +10178,25 @@ static void hk_chord_name(const struct hk_chord *c, char *out, size_t size) {
     at += (size_t)snprintf(out + at, size - at, "%s%s", i ? " + " : "", one);
   }
 }
-/* ACTION's bindings for its row ("SELECT + R, F1"), "NONE" for none. */
-static void hk_row_value(int action, const struct pd_settings *st, char *out, size_t size) {
+/* A chord the controller presses (any pad button in it), else the keyboard's. */
+static bool hk_chord_pad(const struct hk_chord *c) {
+  for (int i = 0; i < c->n; i++)
+    if (HK_IS_PAD(c->code[i]))
+      return true;
+  return false;
+}
+/* ACTION's bindings of one kind (PAD: the controller's, else the keyboard's) for its column ("Select + R"), "NONE"
+ * for none. */
+static void hk_kind_value(int action, const struct pd_settings *st, bool pad, char *out, size_t size) {
   size_t at = 0;
   out[0] = 0;
   for (int k = 0; k < HK_SLOTS && at < size; k++)
-    if (hkBinds.c[action][k].n) {
+    if (hkBinds.c[action][k].n && hk_chord_pad(&hkBinds.c[action][k]) == pad) {
       char one[96];
       hk_chord_name(&hkBinds.c[action][k], one, sizeof one);
       at += (size_t)snprintf(out + at, size - at, "%s%s", at ? " · " : "", one);
     }
-  for (int i = 0; i < PD_HOTKEY_BUTTONS && at < size; i++)
+  for (int i = 0; pad && i < PD_HOTKEY_BUTTONS && at < size; i++)
     if (st->hotkeys[i] == action) {
       char one[48];
       hk_code_name(hk_slot_code(i), one, sizeof one);
@@ -10195,13 +10205,35 @@ static void hk_row_value(int action, const struct pd_settings *st, char *out, si
   if (!out[0])
     snprintf(out, size, "NONE");
 }
-/* HOTKEYS' card for TITLE: the keys, buttons and triggers pressed together until every one is let go. 1 = *OUT has
+/* ACTION's row value: the controller's column, then the keyboard's (PD_MENU_COLUMN between them, which the kit draws
+ * as two columns under CONTROLLER and KEYBOARD). */
+static void hk_row_value(int action, const struct pd_settings *st, char *out, size_t size) {
+  char pad[64], key[64];
+  hk_kind_value(action, st, true, pad, sizeof pad);
+  hk_kind_value(action, st, false, key, sizeof key);
+  snprintf(out, size, "%s" PD_MENU_COLUMN "%s", pad, key);
+}
+/* HOTKEYS: ACTION's bindings of one kind go (PAD: the controller's, extra-button slots too; else the keyboard's). */
+static void hk_clear_kind(struct pd_settings *st, int action, bool pad) {
+  struct hk_chord *c = hkBinds.c[action];
+  int keep = 0;
+  for (int k = 0; k < HK_SLOTS; k++)
+    if (c[k].n && hk_chord_pad(&c[k]) != pad)
+      c[keep++] = c[k];
+  for (int k = keep; k < HK_SLOTS; k++)
+    memset(&c[k], 0, sizeof c[k]);
+  for (int i = 0; pad && i < PD_HOTKEY_BUTTONS; i++)
+    if (st->hotkeys[i] == action)
+      st->hotkeys[i] = 0;
+}
+/* HOTKEYS' card for TITLE (PAD: asking for the controller's buttons, else the keyboard's keys; either is taken and
+ * goes in its own column): the keys, buttons and triggers pressed together until every one is let go. 1 = *OUT has
  * them, 2 = CLEAR tapped, 0 = CANCEL tapped or nothing pressed for 6 seconds (every button is the binding's, so B
  * can't leave). POCKET_HOTKEY_BIND="pad:back+pad:start"
  * (headless checks) is what was pressed. */
-static int hk_capture(const char *title, struct hk_chord *out) {
+static int hk_capture(const char *title, bool pad, struct hk_chord *out) {
   char live[160];
-  const char *items[] = {PD_MENU_MUTED "PRESS THE BUTTONS OR KEYS",
+  const char *items[] = {pad ? PD_MENU_MUTED "PRESS THE CONTROLLER BUTTONS" : PD_MENU_MUTED "PRESS THE KEYS",
                          PD_MENU_MUTED "HOLD SEVERAL TOGETHER FOR A COMBO, THEN LET GO",
                          live,
                          PD_MENU_MUTED "NOTHING IN 6 SECONDS: NOTHING CHANGES",
@@ -10255,15 +10287,11 @@ static int hk_capture(const char *title, struct hk_chord *out) {
   *out = chordGot;
   return result;
 }
-/* HOTKEYS: ACTION gets CHORD (REPLACE: in place of what it had). A single extra button / stick / trigger goes to
+/* HOTKEYS: ACTION gets CHORD (REPLACE: in place of what it had of the same kind, controller or keyboard). A single extra button / stick / trigger goes to
  * settings.ini's slot, the rest to hotkeys.ini; another action that had it loses it, and the notice says so. */
 static void hk_bind(struct pd_settings *st, int action, const struct hk_chord *chord, bool replace) {
-  if (replace) {
-    hk_clear(&hkBinds, action);
-    for (int i = 0; i < PD_HOTKEY_BUTTONS; i++)
-      if (st->hotkeys[i] == action)
-        st->hotkeys[i] = 0;
-  }
+  if (replace) // in place of the same kind only: a key leaves the controller's column as it was
+    hk_clear_kind(st, action, hk_chord_pad(chord));
   int slot = chord->n == 1 ? hk_slot_of(chord->code[0]) : -1, from = -1;
   int had, k;
   if ((had = hk_find(&hkBinds, PD_HOTKEY_ACTIONS, chord, &k)) >= 0 && had != action)
@@ -11036,7 +11064,7 @@ static int settings_page_in(bool *foldersChanged) {
 #else
     (void)dsCount;
 #endif
-    static char rows[PD_HOTKEY_BUTTONS + 2 * REMAP_COUNT + 48][96];
+    static char rows[PD_HOTKEY_BUTTONS + 2 * REMAP_COUNT + 48][176];
     const char *items[PD_HOTKEY_BUTTONS + 2 * REMAP_COUNT + 48];
     int ids[PD_HOTKEY_BUTTONS + 2 * REMAP_COUNT + 48], n = 0;
 #define ROW(id, ...)                                                                                                   \
@@ -11237,7 +11265,7 @@ static int settings_page_in(bool *foldersChanged) {
         ROW(0, PD_MENU_GROUP "%s", HOTKEY_GROUPS[g].group);
         for (int i = 0; HOTKEY_GROUPS[g].actions[i] >= 0; i++) {
           int a = HOTKEY_GROUPS[g].actions[i];
-          char value[80];
+          char value[136];
           hk_row_value(a, &st, value, sizeof value);
           bool fresh = a >= HA_FF_FASTER && menu_new(PD_NEW_HOTKEYS);
           ROW(ROW_HKACT0 + a, "%s%s\t%s", fresh ? PD_MENU_NEW : "", HOTKEY_ACTIONS[a], value);
@@ -11932,23 +11960,28 @@ static int settings_page_in(bool *foldersChanged) {
         save = false;
       } else if (id >= ROW_HKACT0 && id < ROW_HKACT0 + PD_HOTKEY_ACTIONS) {
         int a = id - ROW_HKACT0;
-        char value[80];
-        hk_row_value(a, &st, value, sizeof value);
-        int how = 0; // 0 set (in place of the others), 1 add one more, 2 clear
-        if (strcmp(value, "NONE")) {
-          static const char *const HOW[] = {"SET NEW BUTTONS", "ADD ONE MORE", "CLEAR"};
-          how = menu_pick(HOTKEY_ACTIONS[a], HOW, 3, 0);
-        }
+        char pad[64], key[64];
+        hk_kind_value(a, &st, true, pad, sizeof pad);
+        hk_kind_value(a, &st, false, key, sizeof key);
+        // What's pressed goes in its own column (a button the controller's, a key the keyboard's), in place of
+        // what that column had; the other column stays.
+        static const char *const HOW[] = {"SET CONTROLLER", "SET KEYBOARD", "CLEAR CONTROLLER", "CLEAR KEYBOARD"};
+        const char *how[4];
+        int hows[4], hn = 0;
+        hows[hn] = 0, how[hn++] = HOW[0];
+        hows[hn] = 1, how[hn++] = HOW[1];
+        if (strcmp(pad, "NONE"))
+          hows[hn] = 2, how[hn++] = HOW[2];
+        if (strcmp(key, "NONE"))
+          hows[hn] = 3, how[hn++] = HOW[3];
+        int pickedHow = menu_pick(HOTKEY_ACTIONS[a], how, hn, 0);
+        int what = pickedHow < 0 ? -1 : hows[pickedHow];
         struct hk_chord c;
-        int got = how == 2 ? 2 : how < 0 ? 0 : hk_capture(HOTKEY_ACTIONS[a], &c);
+        int got = what < 0 ? 0 : what >= 2 ? 2 : hk_capture(HOTKEY_ACTIONS[a], what == 0, &c);
         if (got == 1)
-          hk_bind(&st, a, &c, how == 0);
-        else if (got == 2) {
-          hk_clear(&hkBinds, a);
-          for (int i = 0; i < PD_HOTKEY_BUTTONS; i++)
-            if (st.hotkeys[i] == a)
-              st.hotkeys[i] = 0;
-        }
+          hk_bind(&st, a, &c, true);
+        else if (got == 2)
+          hk_clear_kind(&st, a, what == 0 || what == 2); // the card's CLEAR: the column being set
         if (got && !hk_store())
           notice("Couldn't save the hotkeys");
         save = got != 0;

@@ -75,6 +75,8 @@ fun LookSettings(
     modifier: Modifier = Modifier,
     search: Boolean = true,
     footer: String? = null,
+    /** Titles over rows that have [SettingRow.columns] (HOTKEYS: "Controller", "Keyboard"), as written. */
+    columnTitles: List<String>? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val phone = maxWidth < 600.dp
@@ -144,7 +146,7 @@ fun LookSettings(
                                         .padding(bottom = t.em * 0.2f),
                                     fill = c.panel ?: c.card, shadow = c.panel == null,
                                 ) {
-                                    RowsCard(t, if (two) label(rows[groups[group]]) else null, shown, query)
+                                    RowsCard(t, if (two) label(rows[groups[group]]) else null, shown, query, columnTitles)
                                 }
                             }
                         }
@@ -160,6 +162,10 @@ fun LookSettings(
 }
 
 private fun label(r: SettingRow) = sentenceCase(tr(r.label))
+
+/** [SettingRow.columns]' width and the gap between them, in em (the desktop's settings_view.c gives about the same). */
+private const val COLUMN_W = 8.5f
+private const val COLUMN_GAP = 0.6f
 
 @Composable
 private fun SettingsBar(t: LookTheme, logo: ImageBitmap?, tab: Boolean, onBack: () -> Unit, onSearch: (() -> Unit)?, searching: Boolean) {
@@ -254,7 +260,7 @@ private fun SearchBox(t: LookTheme, query: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun RowsCard(t: LookTheme, heading: String?, rows: List<SettingRow>, query: String) {
+private fun RowsCard(t: LookTheme, heading: String?, rows: List<SettingRow>, query: String, columnTitles: List<String>? = null) {
     val c = t.c
     val state = rememberLazyListState()
     LaunchedEffect(heading, query) { state.scrollToItem(0) }
@@ -263,8 +269,16 @@ private fun RowsCard(t: LookTheme, heading: String?, rows: List<SettingRow>, que
         state = state,
         contentPadding = PaddingValues(t.em * 0.7f),
     ) {
-        if (heading != null) item(key = "heading") {
-            LookText(t, heading, 1.2f, Modifier.padding(start = t.em * 0.8f, bottom = t.em * 0.3f), bold = true)
+        val cols = columnTitles?.takeIf { titles -> rows.any { it.columns?.size == titles.size } }
+        if (heading != null || cols != null) item(key = "heading") {
+            // The group's title, and beside it the columns' titles over their columns (as the desktop's HOTKEYS).
+            Row(Modifier.fillMaxWidth().padding(start = t.em * 0.8f, end = t.em * 0.8f, bottom = t.em * 0.3f), verticalAlignment = Alignment.Bottom) {
+                LookText(t, heading ?: "", 1.2f, Modifier.weight(1f), bold = true)
+                cols?.forEachIndexed { i, title ->
+                    if (i > 0) Spacer(Modifier.width(t.em * COLUMN_GAP))
+                    LookText(t, title, 0.78f, Modifier.width(t.em * COLUMN_W).padding(bottom = t.em * 0.12f), bold = true, alpha = 0.67f)
+                }
+            }
         }
         if (rows.isEmpty()) item(key = "none") {
             LookText(t, tr("NOTHING MATCHES \"{0}\"", query.trim()), 0.9f, Modifier.padding(t.em * 0.8f), color = c.muted, maxLines = 2)
@@ -314,7 +328,14 @@ internal fun LookRow(t: LookTheme, r: SettingRow, modifier: Modifier = Modifier,
                 }
                 r.subtitle?.let { LookText(t, tr(it), 0.72f, color = sub, alpha = 0.85f) }
             }
-            r.value?.let { v ->
+            if (r.columns != null) r.columns.forEachIndexed { i, v ->
+                Spacer(Modifier.width(t.em * if (i == 0) 0.8f else COLUMN_GAP))
+                val none = v == sentenceCase(tr("NONE"))
+                LookText(
+                    t, v, 0.88f, Modifier.width(t.em * COLUMN_W), color = if (r.enabled && !none) ink else sub,
+                    alpha = if (!r.enabled) 0.6f else if (none) 0.55f else 0.88f,
+                )
+            } else r.value?.let { v ->
                 Spacer(Modifier.width(t.em * 0.8f))
                 LookText(t, if (rawValue) v else sentenceCase(tr(v)), 0.88f, Modifier.widthIn(max = t.em * 14f), color = if (r.enabled) ink else sub, alpha = if (r.enabled) 0.88f else 0.6f)
             }
@@ -416,6 +437,8 @@ fun LookKeyCapture(
     live: String,
     onClear: (() -> Unit)?,
     onCancel: () -> Unit,
+    /** What the row asked for: the controller's buttons (true), the keyboard's keys (false). */
+    pad: Boolean = true,
 ) {
     LaunchedEffect(live) { if (live.isEmpty()) { kotlinx.coroutines.delay(6000); onCancel() } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -431,7 +454,7 @@ fun LookKeyCapture(
                 Column(Modifier.padding(t.em * 1.1f)) {
                     LookText(t, sentenceCase(tr(title)), 1.2f, bold = true)
                     Spacer(Modifier.height(t.em * 0.5f))
-                    LookText(t, tr("Press the buttons or keys"), 0.85f, alpha = 0.67f)
+                    LookText(t, tr(if (pad) "Press the controller buttons" else "Press the keys"), 0.85f, alpha = 0.67f)
                     LookText(t, tr("Hold several together for a combo, then let go"), 0.85f, alpha = 0.67f, maxLines = 2)
                     Spacer(Modifier.height(t.em * 0.7f))
                     LookText(t, live.ifEmpty { tr("Waiting...") }, 1.3f, bold = live.isNotEmpty(), alpha = if (live.isEmpty()) 0.5f else 1f)

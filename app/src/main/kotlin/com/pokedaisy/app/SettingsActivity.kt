@@ -701,13 +701,14 @@ class SettingsActivity : ComponentActivity() {
             },
             search = home,
             footer = if (screen == Screen.HOTKEYS) hotkeyNote else null,
+            columnTitles = if (screen == Screen.HOTKEYS) listOf(tr("Controller"), tr("Keyboard")) else null,
         )
         // HOTKEYS' card: the keys pressed so far, CLEAR and CANCEL (KeyCapture takes every key meanwhile).
         capture.request?.takeIf { screen == Screen.HOTKEYS }?.let { r ->
             com.pokedaisy.app.companion.ui.look.LookKeyCapture(
                 look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, r.title,
                 Hotkeys.prettyChord(capture.keys.joinToString("+") { Hotkeys.keyName(it) }),
-                onClear = r.onClear?.let { { capture.clear() } }, onCancel = { capture.cancel() },
+                onClear = r.onClear?.let { { capture.clear() } }, onCancel = { capture.cancel() }, pad = hotkeyPad,
             )
         }
     }
@@ -715,41 +716,60 @@ class SettingsActivity : ComponentActivity() {
     /** HOTKEYS in the looks: the line under the page ("Moved here from ..."), cleared on the next change. */
     private var hotkeyNote by mutableStateOf<String?>(null)
 
-    /** HOTKEYS in the looks, as the desktop's page: the jobs by group, each with every binding it has; a row with some
-     * asks SET NEW BUTTONS / ADD ONE MORE / CLEAR, then the card waits for the keys. A chord another job had moves here
+    /** HOTKEYS' card: which column the row asked for (the card's first line says so). */
+    private var hotkeyPad by mutableStateOf(true)
+
+    /** HOTKEYS in the looks, as the desktop's page: the jobs by group, each in two columns, the controller's and (while
+     * a keyboard is connected) the keyboard's. A row asks SET CONTROLLER / SET KEYBOARD (and CLEAR for a column that
+     * has some), then the card waits; what's pressed replaces only its own column. A chord another job had moves here
      * (the line under the page says from where), as on the desktop. */
     private fun hotkeyRows(): List<SettingRow> {
         val raw = Hotkeys.load(filesRoot).rawBindings
-        fun capture(action: Hotkeys.Action, append: Boolean) = capture.start(
-            com.pokedaisy.app.companion.KeyCapture.Request(
-                action.title, chord = true,
-                onDone = { keys ->
-                    val names = keys.map { Hotkeys.keyName(it) }
-                    val taken = Hotkeys.clashes(Hotkeys.load(filesRoot).rawBindings, action, names)
-                    Hotkeys.setBinding(filesRoot, action, keys, takeFrom = taken, append = append)
-                    hotkeyNote = taken.firstOrNull()?.let { tr("Moved here from {0}", tr(it.title)) }
-                    revision++
-                },
-                onClear = { Hotkeys.clearBinding(filesRoot, action); hotkeyNote = null; revision++ },
-            ),
-        )
+        val keyboard = hasKeyboard()
+        fun capture(action: Hotkeys.Action, pad: Boolean) {
+            hotkeyPad = pad
+            capture.start(
+                com.pokedaisy.app.companion.KeyCapture.Request(
+                    action.title, chord = true,
+                    onDone = { keys ->
+                        val names = keys.map { Hotkeys.keyName(it) }
+                        val taken = Hotkeys.clashes(Hotkeys.load(filesRoot).rawBindings, action, names)
+                        Hotkeys.setBinding(filesRoot, action, keys, takeFrom = taken, replaceKind = true)
+                        hotkeyNote = taken.firstOrNull()?.let { tr("Moved here from {0}", tr(it.title)) }
+                        revision++
+                    },
+                    onClear = { Hotkeys.clearKind(filesRoot, action, pad); hotkeyNote = null; revision++ },
+                ),
+            )
+        }
         val on = prefs.hotkeysEnabled
+        val none = com.pokedaisy.app.companion.ui.look.sentenceCase(tr(tk("NONE")))
+        fun column(chords: List<String>, pad: Boolean) =
+            chords.filter { Hotkeys.isPadChord(it) == pad }.joinToString(" · ", transform = Hotkeys::prettyChord).ifEmpty { none }
         return Hotkeys.GROUPS.flatMap { (group, actions) ->
             listOf(groupTitle(tk(group))) + actions.map { a ->
                 val chords = raw[a].orEmpty()
+                val pad = column(chords, true)
+                val key = column(chords, false)
                 SettingRow(
                     a.title, if (chords.isEmpty()) tk("NONE") else chords.joinToString(" · ", transform = Hotkeys::prettyChord),
-                    enabled = on, labelBadge = a.badge,
+                    enabled = on, labelBadge = a.badge, columns = if (keyboard) listOf(pad, key) else listOf(pad),
                 ) {
-                    if (chords.isEmpty()) capture(a, append = false)
-                    else {
-                        val how = listOf(tk("SET NEW BUTTONS"), tk("ADD ONE MORE"), tk("CLEAR"))
-                        selector = Selector(a.title, how, "") { pick ->
-                            when (how.indexOf(pick)) {
-                                0 -> capture(a, append = false)
-                                1 -> capture(a, append = true)
-                                else -> { Hotkeys.clearBinding(filesRoot, a); hotkeyNote = null }
-                            }
+                    // SET CONTROLLER, SET KEYBOARD (with a keyboard), then CLEAR for each column that has some.
+                    val how = buildList {
+                        add(0)
+                        if (keyboard) add(1)
+                        if (pad != none) add(2)
+                        if (keyboard && key != none) add(3)
+                    }
+                    val names = listOf(tk("SET CONTROLLER"), tk("SET KEYBOARD"), tk("CLEAR CONTROLLER"), tk("CLEAR KEYBOARD"))
+                    if (how.size == 1) capture(a, pad = true)
+                    else selector = Selector(a.title, how.map { names[it] }, "") { pick ->
+                        when (how[how.map { names[it] }.indexOf(pick)]) {
+                            0 -> capture(a, pad = true)
+                            1 -> capture(a, pad = false)
+                            2 -> { Hotkeys.clearKind(filesRoot, a, pad = true); hotkeyNote = null }
+                            else -> { Hotkeys.clearKind(filesRoot, a, pad = false); hotkeyNote = null }
                         }
                     }
                 }
@@ -760,6 +780,10 @@ class SettingsActivity : ComponentActivity() {
             SettingRow(tk("HOTKEYS"), if (on) tk("ON") else tk("OFF")) { capture.cancel(); prefs.hotkeysEnabled = !on; revision++ },
         )
     }
+
+    /** A keyboard is connected (a tablet's cover, Bluetooth, USB): HOTKEYS shows its column. */
+    private fun hasKeyboard() =
+        resources.configuration.keyboard == android.content.res.Configuration.KEYBOARD_QWERTY
 
     /** SOUND > GAME VOLUME's slider (the row's and its pop-up's): kept and heard at once. */
     private fun setGameVolume(percent: Int) {

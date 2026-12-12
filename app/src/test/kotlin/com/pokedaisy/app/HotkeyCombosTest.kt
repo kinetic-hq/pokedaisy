@@ -53,6 +53,20 @@ class HotkeyCombosTest {
         assertEquals(listOf("M"), Hotkeys.load(dir).rawBindings[Action.MUTE])
     }
 
+    @Test fun aColumnIsSetAndClearedOnItsOwn() {
+        val dir = tmp.newFolder()
+        Hotkeys.setBindingNamed(dir, Action.MUTE, listOf("BUTTON_SELECT", "BUTTON_Y"))
+        Hotkeys.setBindingNamed(dir, Action.MUTE, listOf("M"), replaceKind = true)
+        assertEquals(listOf("M", "BUTTON_SELECT+BUTTON_Y"), Hotkeys.load(dir).rawBindings[Action.MUTE])
+        // A new key replaces the keyboard's column only.
+        Hotkeys.setBindingNamed(dir, Action.MUTE, listOf("F9"), replaceKind = true)
+        assertEquals(listOf("F9", "BUTTON_SELECT+BUTTON_Y"), Hotkeys.load(dir).rawBindings[Action.MUTE])
+        Hotkeys.clearKind(dir, Action.MUTE, pad = true)
+        assertEquals(listOf("F9"), Hotkeys.load(dir).rawBindings[Action.MUTE])
+        assertTrue(Hotkeys.isPadChord("BUTTON_SELECT+DPAD_RIGHT"))
+        assertTrue(!Hotkeys.isPadChord("PAGE_UP"))
+    }
+
     @Test fun everyJobIsInOneGroup() {
         val grouped = Hotkeys.GROUPS.flatMap { it.second }
         assertEquals(Action.entries.toSet(), grouped.toSet())

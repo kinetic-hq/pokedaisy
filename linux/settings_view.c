@@ -65,7 +65,8 @@ void settings_view_case(char *s, bool words) {
 
 struct sv_row {
   bool group, muted, isNew, page, note; // note: a greyed line of its own (no label / value split)
-  char label[128], value[96];
+  bool cols;                            // value and value2 are two columns (PD_MENU_COLUMN between them)
+  char label[128], value[96], value2[96];
 };
 
 static void row_parse(const char *s, struct sv_row *r, void (*cased)(char *, bool)) {
@@ -93,6 +94,12 @@ static void row_parse(const char *s, struct sv_row *r, void (*cased)(char *, boo
       while (v[k] && v[k] != PD_MENU_PAGE[0])
         k++;
       snprintf(r->value, sizeof r->value, "%.*s", (int)(k < sizeof r->value ? k : sizeof r->value - 1), v);
+      char *col = strchr(r->value, PD_MENU_COLUMN[0]);
+      if (col) {
+        *col = 0;
+        r->cols = true;
+        snprintf(r->value2, sizeof r->value2, "%s", col + 1);
+      }
     }
     r->page = strchr(s, PD_MENU_PAGE[0]) != NULL;
   }
@@ -100,6 +107,7 @@ static void row_parse(const char *s, struct sv_row *r, void (*cased)(char *, boo
   if (cased) {
     cased(r->label, false);
     cased(r->value, false);
+    cased(r->value2, false);
   }
 }
 
@@ -237,7 +245,17 @@ static float top_bar(struct ukit *u, const struct uk_look *l, float em, int ow, 
   return h;
 }
 
-/* One settings row: label (with NEW), value and chevron at the right. ON: the picked row. */
+/* Where a row of width W at X puts its two columns (COLUMN 0 the left one): their left edges and width. */
+static void columns_at(float em, float x, float w, float *c0, float *c1, float *cw) {
+  *cw = (w - 1.6f * em) * 0.27f;
+  if (*cw > 11 * em)
+    *cw = 11 * em;
+  *c1 = x + w - 0.8f * em - *cw;
+  *c0 = *c1 - 0.6f * em - *cw;
+}
+
+/* One settings row: label (with NEW), value and chevron at the right; or, with two columns, each value left-aligned
+ * in its own. ON: the picked row. */
 static void draw_row(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, float h,
                      const struct sv_row *row, bool on, bool focused, uint32_t bg) {
   SDL_Renderer *r = uk_renderer(u);
@@ -264,7 +282,18 @@ static void draw_row(struct ukit *u, const struct uk_look *l, float em, float x,
     rx -= 0.5f * em;
   }
   float vw = 0;
-  if (row->value[0]) {
+  if (row->cols) {
+    float c0, c1, cw;
+    columns_at(em, x, w, &c0, &c1, &cw);
+    const char *vals[2] = {row->value, row->value2};
+    float cx[2] = {c0, c1};
+    for (int c = 0; c < 2; c++) {
+      bool none = !strcmp(vals[c], "None");
+      uk_text_alpha(u, l->face, false, vpx, cx[c], y + (h - vpx * 1.15f) / 2, none || row->muted ? sub : ink,
+                    none || row->muted ? 150 : 225, vals[c], cw);
+    }
+    vw = rx - c0;
+  } else if (row->value[0]) {
     float maxv = w * 0.45f;
     vw = uk_text_width(u, l->face, false, vpx, row->value);
     if (vw > maxv)
@@ -390,6 +419,19 @@ void settings_view_draw(struct ukit *u, const struct uk_look *l, int ow, int oh,
       snprintf(gr.label, sizeof gr.label, "%s", title);
     float hpx = 1.2f * em;
     uk_text(u, l->face, true, hpx, ix + 0.8f * em, iy, l->ink, gr.label, iw - 1.6f * em);
+    // Rows in columns (HOTKEYS): the columns' titles beside the group's, over them.
+    bool cols = false;
+    for (int i = from; i < to && !cols; i++) {
+      struct sv_row cr;
+      row_parse(m->items[i], &cr, NULL);
+      cols = cr.cols;
+    }
+    if (cols && v->cols[0] && v->cols[1]) {
+      float c0, c1, cw, cpx = 0.78f * em, cy = iy + (hpx - cpx) * 0.9f;
+      columns_at(em, ix, iw, &c0, &c1, &cw);
+      uk_text_alpha(u, l->face, true, cpx, c0, cy, l->ink, 170, v->cols[0], cw);
+      uk_text_alpha(u, l->face, true, cpx, c1, cy, l->ink, 170, v->cols[1], cw);
+    }
     iy += hpx * 1.3f + 0.3f * em;
   }
   // Whole rows only, scrolled so the picked one shows (a little of what's after it too).
