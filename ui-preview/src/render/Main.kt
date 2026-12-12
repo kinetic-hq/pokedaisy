@@ -2154,17 +2154,6 @@ fun main(args: Array<String>) {
             onNodeWithText("Controls").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("Hotkeys").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
-        Shot("rope-hotkeys-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
-            onNodeWithText("Controls").performSemanticsAction(SemanticsActions.OnClick)
-            onNodeWithText("Hotkeys").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        },
-        // The card waiting for the keys (FF faster's row, SET NEW BUTTONS).
-        Shot("rope-hotkeys-capture", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
-            onNodeWithText("Controls").performSemanticsAction(SemanticsActions.OnClick)
-            onNodeWithText("Hotkeys").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            onNodeWithText("FF faster").performSemanticsAction(SemanticsActions.OnClick)
-            onNodeWithText("Set new buttons").performSemanticsAction(SemanticsActions.OnClick)
-        },
         Shot("rope-settings-picker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
             onNodeWithText("Screen").performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("Theme").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
