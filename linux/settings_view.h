@@ -17,6 +17,7 @@ struct settings_view {
   const struct pd_menu *menu; // the page: title, items, selected, rail (nav), focus, hint
   SDL_Texture *logo;          // the brand mark in the bar (NULL: none)
   void (*cased)(char *s, bool words); // ALL CAPS -> sentence case (NULL: as written)
+  const char *foot;                   // the foot's buttons in place of "A Choose · B Back" (NULL: those)
   struct {
     SDL_FRect r;
     int kind, a;

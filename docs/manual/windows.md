@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's Ropeaway on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, pc, ropeaway, name, rename, about, 3ds, nintendo 3ds, 3ds companion, gates to infinity, super mystery dungeon, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only, my look, app background, companion background, side bars, my pictures, left bar, right bar, wallpaper, background picture, own picture, custom background, my themes, create a theme, add a theme, edit theme, theme file, json, export theme, delete theme, window tint, text color, second color, own theme, custom theme, my fonts, add a font, font type, font, fonts, ttf, otf, truetype, opentype, typeface, own font, custom font, remove font, letters, customize, customise, personalize, personalise, make it yours, wizard, walkthrough, look setup, see before, see after, undo all, all set, keep your changes, mystery dungeon, pmd, rescue team, red rescue team, dungeon floor, belly, iq, job list, bulletin board, toolbox, rank points, ds resolution, upscaling, upscale, internal resolution, sharper 3d, jagged, hd, opengl]
+keywords: [windows, combo, combos, key combo, button combo, shortcut, shortcuts, keyboard shortcuts, ff faster, ff slower, zoom toggle, leave fullscreen, hotkeys.ini, pc, ropeaway, name, rename, about, 3ds, nintendo 3ds, 3ds companion, gates to infinity, super mystery dungeon, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only, my look, app background, companion background, side bars, my pictures, left bar, right bar, wallpaper, background picture, own picture, custom background, my themes, create a theme, add a theme, edit theme, theme file, json, export theme, delete theme, window tint, text color, second color, own theme, custom theme, my fonts, add a font, font type, font, fonts, ttf, otf, truetype, opentype, typeface, own font, custom font, remove font, letters, customize, customise, personalize, personalise, make it yours, wizard, walkthrough, look setup, see before, see after, undo all, all set, keep your changes, mystery dungeon, pmd, rescue team, red rescue team, dungeon floor, belly, iq, job list, bulletin board, toolbox, rank points, ds resolution, upscaling, upscale, internal resolution, sharper 3d, jagged, hd, opengl]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -1108,24 +1108,54 @@ for as long as you hold them: good for mashing through text. `TURBO RATE` (in
 `SPEED OPTIONS`) sets how fast: 8, 15 (the default) or 30 times a second.
 They aren't on any button until you give them one here.
 
-In `HOTKEYS`, the triggers and sticks come first (`L2 / LT`, `R2 / RT`, `L3`,
-`R3`), then each extra button your controller may have: `GUIDE / HOME`, `SHARE`
-and the four back `PADDLE` buttons. Out of the box LT zooms out, RT zooms in
-(`ASPECT` starts on `EXPAND` here, so zoom works from your first game; if you picked `ORIGINAL`, the first press turns `EXPAND` back on, in a game that has it) and L3 turns fast forward on and off.
-A DS game uses the same buttons: LT and RT make the game smaller or larger
-against the wings (`WINGS FIRST`, `BALANCED`, `GAME FIRST`, for as long as you
-play; in a layout without wings the game says so), L3 turns fast forward on and
-off, R3 is the DS layout and `GUIDE / HOME` opens the quick menu. Give LT or RT
-`USUAL USE` to have them back as the DS's own: L2 the quick menu, R2 swapping
-the screens. Pick one and choose
-`GAME MENU`, `COMPANION`, `FF TOGGLE`, `SAVE STATE`, `LOAD STATE`,
-`SCREENSHOT`, `FULLSCREEN`, `DS LAYOUT`, `DS LAYOUT BACK`, `SWAP SCREENS`,
-`ZOOM IN`, `ZOOM OUT`, `REWIND HOLD`, `UNDO SAVE`, `UNDO LOAD`, `SLOT NEXT`,
-`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART`, `MUTE`,
-`SWITCH GAME`, `SLOW HOLD`, `SLOW TOGGLE` or `RUN TOGGLE`, or `USUAL USE` to give
-it back.
+`HOTKEYS` lists every job a button can do, in groups down the left: `SPEED`,
+`ZOOM`, `SCREEN`, `MENUS`, `STATES` and `GAME`. Each row shows what does that
+job now: a keyboard key, a controller button, or a combo of up to three held
+together, such as `SELECT` + R. A job can have up to three of them. Pick a row
+and choose `SET NEW BUTTONS` (in place of what it has), `ADD ONE MORE` or
+`CLEAR`. Then press what you want and let go: hold `SELECT` and press R, and
+`SELECT` + R is the combo. Every button you press goes to the hotkey, so to
+leave without a change tap `CANCEL` or wait 6 seconds. A combo another job had
+moves to the one you picked, and a notice says which job it came from.
+`RESET HOTKEYS` (under `ALL`) puts every one back as it came.
 
-The last thirteen work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
+Out of the box:
+
+| Job | Keyboard | Controller |
+| --- | --- | --- |
+| `FF TOGGLE` | Space | L3 |
+| `FF FASTER` / `FF SLOWER` | Page Up / Page Down | `SELECT` + Right / `SELECT` + Left |
+| `ZOOM TOGGLE` | C | `SELECT` + R3 |
+| `ZOOM IN` / `ZOOM OUT` | Period / Comma | RT or `SELECT` + Up / LT or `SELECT` + Down |
+| `SAVE STATE` / `LOAD STATE` | F1 / F2 | `SELECT` + R / `SELECT` + L |
+| `UNDO SAVE` / `UNDO LOAD` | F3 / F4 | |
+| `SLOT NEXT` / `SLOT PREV` | Right bracket / Left bracket | |
+| `SPEED CYCLE`, `SLOW HOLD` | Equals, Minus | |
+| `SCREENSHOT`, `SOFT RESET`, `MUTE` | F12, H, M | |
+
+`FF FASTER` and `FF SLOWER` step `FF SPEED` up and down (1.5x up to `MAX`) and
+say where it is. `ZOOM TOGGLE` jumps to the closest view and, pressed again,
+back to the zoom you were at. `LEAVE FULLSCREEN` only ever leaves full screen;
+F11, Alt+Enter and L3 + R3 always switch it either way. `QUICK MENU` opens and
+closes the quick menu, as Y does.
+
+`SELECT` or `START` held as the start of a combo waits until you let go: let go
+with no combo and the game gets its press then, press another of the game's
+buttons and it goes through at once (so A, B, `SELECT` and `START` still reset
+the game). L3 alone and L3 + R3: L3's job happens as you let it go.
+
+The pad's triggers, sticks and extra buttons (`GUIDE / HOME`, `SHARE` and the
+four back `PADDLE` buttons) given a job on their own work in DS games too, and
+a PC fan game takes `GAME MENU`, `FF TOGGLE` and the zooms from them. A DS game
+uses them the same way: LT and RT
+make the game smaller or larger against the wings (`WINGS FIRST`, `BALANCED`,
+`GAME FIRST`, for as long as you play; in a layout without wings the game says
+so), L3 turns fast forward on and off, R3 is the DS layout and `GUIDE / HOME`
+opens the quick menu. Clear LT or RT to have them back as the DS's own: L2 the
+quick menu, R2 swapping the screens. Keyboard keys and combos work in Game Boy
+Advance, Game Boy and DS games.
+
+The `STATES` and `GAME` jobs, and `FF HOLD`, `FF FASTER`, `FF SLOWER`, `SPEED CYCLE` and the slow motion ones, work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
 `UNDO LOAD` take back your last state save or load, as in the companion's
 `STATES`. `SLOT NEXT` and `SLOT PREV` pick the state slot that save and load
 use, and say which one and whether it's empty. `FF HOLD` fast forwards for as

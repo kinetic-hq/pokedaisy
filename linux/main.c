@@ -77,6 +77,7 @@
 #include "pd_nuzlocke.h"
 #include "pd_cheats.h"
 #include "pd_new.h"
+#include "hotkeys.h"
 #include "pd_tips.h"
 #include "pd_share.h"
 #include "pd_fame.h"
@@ -413,11 +414,6 @@ static unsigned char hotkeyMap[PD_HOTKEY_BUTTONS];
 static const int HOTKEY_BUTTONS[PD_HOTKEY_BUTTONS] = {
     SDL_CONTROLLER_BUTTON_GUIDE,   SDL_CONTROLLER_BUTTON_MISC1,   SDL_CONTROLLER_BUTTON_PADDLE1,
     SDL_CONTROLLER_BUTTON_PADDLE2, SDL_CONTROLLER_BUTTON_PADDLE3, SDL_CONTROLLER_BUTTON_PADDLE4, -1, -1, -1, -1};
-static const char *const HOTKEY_BUTTON_NAMES[PD_HOTKEY_BUTTONS] = {
-    "GUIDE / HOME", "SHARE", "PADDLE 1", "PADDLE 2", "PADDLE 3", "PADDLE 4", "L3", "R3", "L2 / LT", "R2 / RT"};
-// HOTKEYS' rows: the triggers and sticks first, then the extra buttons (indexes into the lists above).
-static const int HOTKEY_ROW_ORDER[PD_HOTKEY_BUTTONS] = {PD_HOTKEY_L2, PD_HOTKEY_R2, PD_HOTKEY_L3, PD_HOTKEY_R3, 0, 1, 2,
-                                                        3,            4,            5};
 enum {
   HA_USUAL, HA_MENU, HA_COMPANION, HA_FF, HA_SAVE_STATE, HA_LOAD_STATE, HA_SCREENSHOT, HA_FULLSCREEN,
   HA_DS_LAYOUT_NEXT, HA_DS_LAYOUT_BACK, HA_SWAP_SCREENS, HA_ZOOM_IN, HA_ZOOM_OUT, HA_REWIND,
@@ -426,13 +422,66 @@ enum {
   HA_SWITCH_GAME, // SWITCH GAME's list of recent games
   HA_SLOW_HOLD, HA_SLOW_TOGGLE, // SLOW SPEED while held / on until pressed again
   HA_RUN_TOGGLE, // AUTO-RUN on and off
+  HA_FF_FASTER, HA_FF_SLOWER, // FF SPEED a step up / down (GB / GBA games)
+  HA_ZOOM_TOGGLE,             // EXPAND's closest view and back to the zoom it was at
+  HA_FULLSCREEN_OFF,          // out of full screen (anywhere, as FULLSCREEN)
+  HA_QUICK_MENU,              // the QUICK MENU open or closed, as Y does (GB / GBA games)
 };
 // The app's HOTKEYS words (Hotkeys.kt's Action titles) where it has the same action.
 static const char *const HOTKEY_ACTIONS[PD_HOTKEY_ACTIONS] = {
     "USUAL USE",  "GAME MENU",  "COMPANION", "FF TOGGLE",      "SAVE STATE",   "LOAD STATE", "SCREENSHOT",
     "FULLSCREEN", "DS LAYOUT", "DS LAYOUT BACK", "SWAP SCREENS", "ZOOM IN",    "ZOOM OUT",   "REWIND HOLD",
     "UNDO SAVE",  "UNDO LOAD", "SLOT NEXT",      "SLOT PREV",    "FF HOLD",    "SPEED CYCLE", "SOFT RESET",
-    "RESTART",    "MUTE",       "SWITCH GAME", "SLOW HOLD",  "SLOW TOGGLE", "RUN TOGGLE"};
+    "RESTART",    "MUTE",       "SWITCH GAME", "SLOW HOLD",  "SLOW TOGGLE", "RUN TOGGLE", "FF FASTER",
+    "FF SLOWER",  "ZOOM TOGGLE", "LEAVE FULLSCREEN", "QUICK MENU"};
+/* HOTKEYS' keys and combos (hotkeys.h), DATA/hotkeys.ini: an action's word there, HOTKEY_ACTIONS' order (USUAL USE has
+ * none). The pad's extra buttons alone stay in hotkeyMap (settings.ini). */
+static const char *const HOTKEY_FILE_NAMES[PD_HOTKEY_ACTIONS] = {
+    NULL,          "game_menu",   "companion",   "ff_toggle",  "save_state", "load_state",  "screenshot",
+    "fullscreen",  "ds_layout",   "ds_layout_back", "swap_screens", "zoom_in", "zoom_out", "rewind_hold",
+    "undo_save",   "undo_load",   "slot_next",   "slot_prev",  "ff_hold",    "speed_cycle", "soft_reset",
+    "restart",     "mute",        "switch_game", "slow_hold",  "slow_toggle", "run_toggle", "ff_faster",
+    "ff_slower",   "zoom_toggle", "fullscreen_off", "quick_menu"};
+static struct hk_binds hkBinds;
+static struct hk_state hkState;
+static bool hkGame; // a GB / GBA game has the buttons (its loop's events()): HOTKEYS' keys and combos go off
+/* The keys and combos HOTKEYS has before the player changes any (DATA/hotkeys.ini then holds them all): the companion
+ * app's keyboard ones where the desktop's game keys leave them free, and SELECT + a button on the pad (its extra
+ * buttons, sticks and triggers alone are settings.ini's). */
+static void hk_defaults(struct hk_binds *b) {
+  static const struct {
+    int action;
+    SDL_Keycode key;
+  } KEYS[] = {{HA_SAVE_STATE, SDLK_F1},       {HA_LOAD_STATE, SDLK_F2},     {HA_UNDO_SAVE, SDLK_F3},
+              {HA_UNDO_LOAD, SDLK_F4},        {HA_SLOT_NEXT, SDLK_RIGHTBRACKET}, {HA_SLOT_PREV, SDLK_LEFTBRACKET},
+              {HA_FF, SDLK_SPACE},            {HA_FF_FASTER, SDLK_PAGEUP},  {HA_FF_SLOWER, SDLK_PAGEDOWN},
+              {HA_SPEED_CYCLE, SDLK_EQUALS},  {HA_SLOW_HOLD, SDLK_MINUS},   {HA_ZOOM_TOGGLE, SDLK_c},
+              {HA_ZOOM_IN, SDLK_PERIOD},      {HA_ZOOM_OUT, SDLK_COMMA},    {HA_SCREENSHOT, SDLK_F12},
+              {HA_SOFT_RESET, SDLK_h},        {HA_MUTE, SDLK_m}};
+  // The pad's combos, the companion app's too: SELECT and a second button (SELECT waits for the let-go, hk_input).
+  static const struct {
+    int action, button;
+  } PAD[] = {{HA_SAVE_STATE, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER}, {HA_LOAD_STATE, SDL_CONTROLLER_BUTTON_LEFTSHOULDER},
+             {HA_FF_FASTER, SDL_CONTROLLER_BUTTON_DPAD_RIGHT},     {HA_FF_SLOWER, SDL_CONTROLLER_BUTTON_DPAD_LEFT},
+             {HA_ZOOM_IN, SDL_CONTROLLER_BUTTON_DPAD_UP},          {HA_ZOOM_OUT, SDL_CONTROLLER_BUTTON_DPAD_DOWN},
+             {HA_ZOOM_TOGGLE, SDL_CONTROLLER_BUTTON_RIGHTSTICK}};
+  memset(b, 0, sizeof *b);
+  for (size_t i = 0; i < sizeof PAD / sizeof *PAD; i++) {
+    struct hk_chord c = {2, {HK_PAD(SDL_CONTROLLER_BUTTON_BACK), HK_PAD(PAD[i].button), 0}};
+    hk_set(b, PD_HOTKEY_ACTIONS, PAD[i].action, &c);
+  }
+  for (size_t i = 0; i < sizeof KEYS / sizeof *KEYS; i++) {
+    struct hk_chord c = {1, {(int)KEYS[i].key, 0, 0}};
+    hk_set(b, PD_HOTKEY_ACTIONS, KEYS[i].action, &c);
+  }
+}
+static void hk_reload(void) {
+  char path[1100];
+  snprintf(path, sizeof path, "%s/hotkeys.ini", root);
+  hk_defaults(&hkBinds);
+  hk_load(&hkBinds, path, HOTKEY_FILE_NAMES, PD_HOTKEY_ACTIONS);
+  hk_reset(&hkState);
+}
 static unsigned hostActions;  // HA_* bits pressed since the game loop last looked
 static bool screenshotWanted; // the next present writes DATA/screenshots/...
 static int gameTouch; // GAME TOUCH, enum pd_game_touch
@@ -447,6 +496,7 @@ static void controls_load(void) {
   buttonLayout = st.buttonLayout;
   buttonPrompts = st.buttonPrompts;
   memcpy(hotkeyMap, st.hotkeys, sizeof hotkeyMap);
+  hk_reload();
   gameTouch = st.gameTouch;
   orientation_set(st.orientation);
   saverMode = st.batterySaver;
@@ -611,6 +661,27 @@ static void key_from_pad(int button, bool down) {
   int b[4], n = remap_from_pad(&remap, button, b, 4);
   for (int i = 0; i < n; i++)
     key(b[i], down);
+}
+/* The game's buttons (bits of main.c's numbers) a HOTKEYS code presses, as key_from_keyboard / key_from_pad do. */
+static unsigned code_buttons(int code) {
+  int b[4], n = 0;
+  if (HK_IS_PAD(code)) {
+    int pad = HK_PAD_BUTTON(code);
+    if (!remap.padOwn) {
+      b[0] = pad == REMAP_PAD_LT ? L2 : pad == REMAP_PAD_RT ? R2 : controller_button(pad);
+      n = 1;
+    } else
+      n = remap_from_pad(&remap, pad, b, 4);
+  } else if (!remap.keyOwn) {
+    b[0] = keyboard((SDL_Keycode)code);
+    n = 1;
+  } else
+    n = remap_from_key(&remap, code, b, 4);
+  unsigned bits = 0;
+  for (int i = 0; i < n; i++)
+    if (b[i] >= 0 && b[i] < 32)
+      bits |= 1u << b[i];
+  return bits;
 }
 /* BUTTON PROMPTS (prompts.h): the kind of controller in use, by SDL's guess at its make. */
 static int prompt_pad(void) {
@@ -854,6 +925,8 @@ static bool handheld_screen(void) {
 static void hotkey_fire(int action) {
   if (action == HA_FULLSCREEN)
     fullscreen_toggle();
+  else if (action == HA_FULLSCREEN_OFF)
+    fullscreen_set(false);
   else if (action == HA_SCREENSHOT)
     screenshotWanted = true;
   else if (action)
@@ -874,12 +947,7 @@ static bool hotkey_event(const SDL_Event *e) {
       return true;
     }
     if (e->type == SDL_CONTROLLERBUTTONDOWN) {
-      if (hotkeyMap[i] == HA_FULLSCREEN)
-        fullscreen_toggle();
-      else if (hotkeyMap[i] == HA_SCREENSHOT)
-        screenshotWanted = true;
-      else
-        hostActions |= 1u << hotkeyMap[i];
+      hotkey_fire(hotkeyMap[i]);
     }
     return true;
   }
@@ -1114,6 +1182,7 @@ static const struct pd_layout_option *companion_layouts(void) {
 static struct pd_menu *kitMenu;
 static const struct pd_menu *kitHitsFor; // the menu kitView's hits are from
 static struct settings_view kitView;
+static const char *kitFoot; // the kit page's foot in place of its usual buttons (HOTKEYS' card)
 static struct uk_look kitLook;
 static SDL_Texture *kitLogo;
 static int settingsDepth; // inside SETTINGS (its pick-lists draw on the kit too)
@@ -1215,6 +1284,109 @@ static bool pad_unstuck(SDL_Event *e) {
     e->caxis.value = 0;
   return true;
 }
+/* HOTKEYS' keys and combos on their way in: CODE (hotkeys.h) went down or up. Its actions go off (held ones while
+ * held); true = the game doesn't get it. LIVE: a game has the buttons. GB: the GB / GBA loop's buttons (key()), where
+ * SELECT or START that start a combo wait until let go (then the game gets a tap) or until another of the game's
+ * buttons goes down, so holding SELECT for SELECT + R doesn't press SELECT first. */
+static struct {
+  int code;
+  unsigned buttons;
+  bool spent; // a combo went off with it: the game never gets it
+} hkBack[4];
+static int hkBackCount;
+static unsigned hkTapBits; // held-back buttons tapped: let go at hkTapAt
+static uint32_t hkTapAt;
+static unsigned code_buttons(int code);
+static void hk_act(const struct hk_event *e) {
+  if (e->action == HA_REWIND)
+    rewindHeld = e->pressed;
+  else if (e->action == HA_FF_HOLD)
+    ffHoldHeld = e->pressed;
+  else if (e->action == HA_SLOW_HOLD)
+    slowHoldHeld = e->pressed;
+  else if (e->pressed)
+    hotkey_fire(e->action);
+}
+static void hk_let_through(void) {
+  for (int i = 0; i < hkBackCount; i++)
+    if (!hkBack[i].spent)
+      for (int k = 0; k < NKEYS; k++)
+        if (hkBack[i].buttons & (1u << k))
+          key(k, true);
+  hkBackCount = 0;
+}
+static bool hk_input(int code, bool down, bool live, bool gb) {
+  if (down && !live)
+    return false;
+  struct hk_event ev[8];
+  int n = hk_feed(&hkState, &hkBinds, code, down, ev, 8);
+  for (int i = 0; i < n && i < 8; i++)
+    hk_act(&ev[i]);
+  if (!gb)
+    return down && hk_taken(&hkState, &hkBinds, code);
+  unsigned buttons = code_buttons(code), game = 1023;
+  if (down) {
+    if (hk_taken(&hkState, &hkBinds, code)) {
+      for (int i = 0; i < hkBackCount; i++)
+        hkBack[i].spent = true; // SELECT of SELECT + R: the combo's
+      return true;
+    }
+    if ((buttons & ((1u << SELECT) | (1u << START))) && hk_in_combo(&hkBinds, code) && !(held & game) &&
+        hkBackCount < 4) {
+      hkBack[hkBackCount].code = code;
+      hkBack[hkBackCount].buttons = buttons;
+      hkBack[hkBackCount++].spent = false;
+      return true;
+    }
+    if (buttons & game)
+      hk_let_through(); // another of the game's buttons: SELECT goes in after all (A + B + SELECT + START)
+    return false;
+  }
+  for (int i = 0; i < hkBackCount; i++)
+    if (hkBack[i].code == code) {
+      if (!hkBack[i].spent) { // let go with no combo: the game gets it as a tap
+        for (int k = 0; k < NKEYS; k++)
+          if (hkBack[i].buttons & (1u << k))
+            key(k, true);
+        hkTapBits |= hkBack[i].buttons;
+        hkTapAt = SDL_GetTicks() + 70;
+      }
+      hkBack[i] = hkBack[--hkBackCount];
+      return true;
+    }
+  return false;
+}
+static void hk_tap_tick(void) {
+  if (hkTapBits && (Sint32)(SDL_GetTicks() - hkTapAt) >= 0) {
+    for (int k = 0; k < NKEYS; k++)
+      if (hkTapBits & (1u << k))
+        key(k, false);
+    hkTapBits = 0;
+  }
+}
+/* The game's buttons the codes held for a hotkey press: hidden from the game (hotkeyMask) while they're held. */
+static unsigned hk_game_mask(void) {
+  unsigned m = 0;
+  for (int i = 0; i < hkState.nheld; i++)
+    if (hk_taken(&hkState, &hkBinds, hkState.held[i]))
+      m |= code_buttons(hkState.held[i]);
+  return m;
+}
+/* HOTKEYS' wait for a binding (SETTINGS > HOTKEYS): every key, button and trigger pressed until all are let go. */
+static bool chordWant, chordDone;
+static struct hk_chord chordGot;
+static int chordHeld;
+static void chord_capture(int code, bool down) {
+  bool has = false;
+  for (int i = 0; i < chordGot.n; i++)
+    has |= chordGot.code[i] == code;
+  if (down) {
+    if (!has && chordGot.n < HK_KEYS)
+      chordGot.code[chordGot.n++] = code;
+    chordHeld++;
+  } else if (has && chordHeld > 0 && --chordHeld == 0)
+    chordDone = true;
+}
 static uint32_t wingActivity; // the last input or wing change (draw_panel: the still wings dim)
 static uint32_t lastInputAt;  // the last input (the bezel bars' BUTTON HINTS)
 static void events(void) {
@@ -1224,6 +1396,7 @@ static void events(void) {
   wingClicked = false;
   tap_script();
   key_script();
+  hk_tap_tick();
   SDL_Event e;
   while (SDL_PollEvent(&e)) {
     if (e.type == SDL_QUIT)
@@ -1241,6 +1414,34 @@ static void events(void) {
       tapHeld = false;
     if (fullscreen_event(&e))
       continue;
+    if (chordWant) {
+      static bool chordTrig[2];
+      int code = 0;
+      bool got = false, isDown = false;
+      if ((e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) && !e.key.repeat) {
+        code = (int)e.key.keysym.sym;
+        isDown = e.type == SDL_KEYDOWN;
+        got = true;
+      } else if (e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP) {
+        code = HK_PAD(e.cbutton.button);
+        isDown = e.type == SDL_CONTROLLERBUTTONDOWN;
+        got = true;
+      } else if (e.type == SDL_CONTROLLERAXISMOTION && (e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT ||
+                                                        e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT)) {
+        int t = e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT;
+        isDown = e.caxis.value > 16000;
+        if (isDown != chordTrig[t]) {
+          chordTrig[t] = isDown;
+          code = HK_PAD(t ? REMAP_PAD_RT : REMAP_PAD_LT);
+          got = true;
+        }
+      }
+      if (got)
+        chord_capture(code, isDown);
+      if (got || e.type == SDL_KEYDOWN || e.type == SDL_KEYUP || e.type == SDL_CONTROLLERBUTTONDOWN ||
+          e.type == SDL_CONTROLLERBUTTONUP || e.type == SDL_CONTROLLERAXISMOTION)
+        continue;
+    }
     if (captureWant == CAPTURE_KEY && e.type == SDL_KEYDOWN && !e.key.repeat) {
       captured = (int)e.key.keysym.sym;
       continue;
@@ -1309,18 +1510,30 @@ static void events(void) {
         (e.key.keysym.sym == SDLK_SLASH || (e.key.keysym.sym == SDLK_f && (e.key.keysym.mod & KMOD_CTRL))))
       searchKey = true;
     if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
-      if (!e.key.repeat)
+      if (!e.key.repeat && !hk_input((int)e.key.keysym.sym, e.type == SDL_KEYDOWN, hkGame, true))
         key_from_keyboard(e.key.keysym.sym, e.type == SDL_KEYDOWN);
       if (e.key.keysym.sym == SDLK_r)
         rewindKey = e.type == SDL_KEYDOWN;
     }
+    if ((e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP) &&
+        hk_input(HK_PAD(e.cbutton.button), e.type == SDL_CONTROLLERBUTTONDOWN, hkGame, true))
+      continue;
     if (hotkey_event(&e))
       continue;
     if(e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP)
       key_from_pad(e.cbutton.button, e.type == SDL_CONTROLLERBUTTONDOWN);
     if(e.type == SDL_CONTROLLERAXISMOTION) {
-      if(e.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT)key_from_pad(REMAP_PAD_LT,e.caxis.value>16000);
-      if(e.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT)key_from_pad(REMAP_PAD_RT,e.caxis.value>16000);
+      static bool trig[2];
+      for (int t = 0; t < 2; t++)
+        if (e.caxis.axis == (t ? SDL_CONTROLLER_AXIS_TRIGGERRIGHT : SDL_CONTROLLER_AXIS_TRIGGERLEFT)) {
+          bool on = e.caxis.value > 16000;
+          if (on != trig[t]) {
+            trig[t] = on;
+            if (hk_input(HK_PAD(t ? REMAP_PAD_RT : REMAP_PAD_LT), on, hkGame, true))
+              continue;
+            key_from_pad(t ? REMAP_PAD_RT : REMAP_PAD_LT, on);
+          }
+        }
       if(e.caxis.axis==SDL_CONTROLLER_AXIS_LEFTX) {key(LEFT,e.caxis.value < -16000);key(RIGHT,e.caxis.value > 16000);
         key(SLEFT,e.caxis.value < -16000);key(SRIGHT,e.caxis.value > 16000);}
       if(e.caxis.axis==SDL_CONTROLLER_AXIS_LEFTY) {key(UP,e.caxis.value < -16000);key(DOWN,e.caxis.value > 16000);
@@ -2057,6 +2270,7 @@ static void kit_menu_present(void) {
     kitView.menu = kitMenu;
     kitView.logo = kitLogo;
     kitView.cased = settings_view_case;
+    kitView.foot = kitFoot;
     settings_view_draw(homeKit, &kitLook, ow, oh, &kitView);
     kitHitsFor = kitMenu;
     if (SDL_GetTicks() < messageUntil) { // a notice: a card along the bottom
@@ -4373,6 +4587,13 @@ static bool n3ds_running(void) { return running != 0; }
  * the picker) by default. A button left on USUAL USE goes on to the DS loop: L2 its quick menu, R2 SWAP SCREENS. */
 static bool ds_host_event(const SDL_Event *e) {
   if (fullscreen_event(e))
+    return true;
+  // HOTKEYS' keys and combos first: a code a binding took isn't the DS game's.
+  if ((e->type == SDL_KEYDOWN || e->type == SDL_KEYUP) && !e->key.repeat &&
+      hk_input((int)e->key.keysym.sym, e->type == SDL_KEYDOWN, true, false))
+    return true;
+  if ((e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_CONTROLLERBUTTONUP) &&
+      hk_input(HK_PAD(e->cbutton.button), e->type == SDL_CONTROLLERBUTTONDOWN, true, false))
     return true;
   static bool trigger[2];
   if (e->type == SDL_CONTROLLERAXISMOTION &&
@@ -7045,7 +7266,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     sideBars = settings.sideBars;
     sideBarPic[0] = my_look_bar(root, &settings, false);
     sideBarPic[1] = my_look_bar(root, &settings, true);
+    hkGame = !companion; // HOTKEYS' keys and combos: over the game and the QUICK MENU, not the companion's pages
     events();
+    hkGame = false;
     audio_check();
     repeat_directions();
     // plorpOS's hotkeys, over the game only.
@@ -7055,8 +7278,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       hkOn = hotkeys_held(&hkFired);
       stick_hotkeys();
     }
-    int zoomStep = host_action(HA_ZOOM_OUT) ? 1 : host_action(HA_ZOOM_IN) ? -1 : 0;
-    if (zoomStep) {
+    hotkeyMask |= hk_game_mask();
+    bool zoomOut = host_action(HA_ZOOM_OUT), zoomIn = host_action(HA_ZOOM_IN), zoomToggle = host_action(HA_ZOOM_TOGGLE);
+    int zoomStep = zoomOut ? 1 : zoomIn ? -1 : 0;
+    if (zoomStep || zoomToggle) {
       if (!wideSupported)
         notice("This game doesn't zoom");
       else {
@@ -7066,7 +7291,16 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           settings.aspectPicked = true;
           settings_put(&settings, config);
         }
+        // ZOOM TOGGLE: the closest view, and back to the zoom it was at (none yet: the farthest).
+        static int zoomBack = -1;
         int to = wideCam.level + zoomStep;
+        if (zoomToggle && !zoomStep) {
+          if (wideCam.level > 0) {
+            zoomBack = wideCam.level;
+            to = 0;
+          } else
+            to = zoomBack > 0 ? zoomBack : wideLevelCount - 1;
+        }
         to = to < 0 ? 0 : to >= wideLevelCount ? wideLevelCount - 1 : to;
         pd_tips_used(&tips, PD_TIP_ZOOM);
         static char zoomText[32];
@@ -7089,6 +7323,22 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     if (host_action(HA_FF)) {
       ff = !ff;
       notice(ff ? "Fast-forward on" : "Fast-forward off");
+    }
+    {
+      // FF FASTER / FF SLOWER: FF SPEED's next step up or down (MAX is the last), kept as the setting is.
+      bool faster = host_action(HA_FF_FASTER), slower = host_action(HA_FF_SLOWER);
+      if (faster != slower) {
+        int i = pd_ff_index(settings.ffSpeed) + (faster ? 1 : -1);
+        i = i < 0 ? 0 : i >= PD_FF_CHOICES ? PD_FF_CHOICES - 1 : i;
+        settings.ffSpeed = PD_FF_SPEEDS[i];
+        settings_put(&settings, config);
+        char rate[16] = "MAX";
+        if (settings.ffSpeed)
+          pd_speed_label(rate, sizeof rate, settings.ffSpeed);
+        static char ffText[40];
+        snprintf(ffText, sizeof ffText, "Fast-forward speed %s", rate);
+        notice(ffText);
+      }
     }
     // The companion's STATES, SPEED and GAME MENU rows on a button.
     if (host_action(HA_UNDO_SAVE))
@@ -7366,11 +7616,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     if (quickSel >= quickN)
       quickSel = 0;
     quick_set_grid(settings.quickGrid);
+    bool hotQuick = host_action(HA_QUICK_MENU); // HOTKEYS' QUICK MENU: as Y
     if (recapState == 2 && (pressed & 1023) && !companion) {
       // WHERE WAS I: any of the game's buttons closes the card, and goes no further.
       recapState = 0;
       pressed = 0;
-    } else if (down(Y) && !companion) {
+    } else if ((down(Y) || hotQuick) && !companion) {
       quickOpen = !quickOpen;
       if (quickOpen)
         pd_tips_used(&tips, PD_TIP_QUICK_MENU);
@@ -9799,7 +10050,8 @@ enum {
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
-  ROW_HOTKEY0 = 100,
+  ROW_HK_RESET,
+  ROW_HKACT0 = 1000, // HOTKEYS' actions, ROW_HKACT0 + HA_*
   ROW_PADBIND0 = 120,
   ROW_KEYBIND0 = 150,
   ROW_LIST_ITEM0 = 200
@@ -9833,6 +10085,210 @@ static void ra_sign_in(void) {
 }
 /* GAME BUTTONS: waits up to 6 s for the next key (PAD: controller button or trigger) and hands it back, REMAP_NONE
  * when none came. POCKET_BIND=<key name> stands in for a key in a headless check. */
+/* SETTINGS > HOTKEYS: the actions by group, each row with every binding it has (keys and combos from
+ * DATA/hotkeys.ini, the pad's extra buttons from settings.ini's hotkeys=). */
+static const struct {
+  const char *group;
+  int actions[9];
+} HOTKEY_GROUPS[] = {
+    {"SPEED",
+     {HA_FF, HA_FF_HOLD, HA_FF_FASTER, HA_FF_SLOWER, HA_SPEED_CYCLE, HA_SLOW_HOLD, HA_SLOW_TOGGLE, HA_REWIND, -1}},
+    {"ZOOM", {HA_ZOOM_TOGGLE, HA_ZOOM_IN, HA_ZOOM_OUT, -1}},
+    {"SCREEN",
+     {HA_FULLSCREEN, HA_FULLSCREEN_OFF, HA_SCREENSHOT, HA_SWAP_SCREENS, HA_DS_LAYOUT_NEXT, HA_DS_LAYOUT_BACK, -1}},
+    {"MENUS", {HA_MENU, HA_QUICK_MENU, HA_COMPANION, HA_SWITCH_GAME, -1}},
+    {"STATES", {HA_SAVE_STATE, HA_LOAD_STATE, HA_UNDO_SAVE, HA_UNDO_LOAD, HA_SLOT_NEXT, HA_SLOT_PREV, -1}},
+    {"GAME", {HA_SOFT_RESET, HA_RESTART, HA_MUTE, HA_RUN_TOGGLE, -1}},
+};
+/* A HOTKEYS code's name on its row: the key's, or the button's without its other names ("SELECT", "L2"). */
+static void hk_code_name(int code, char *out, size_t size) {
+  if (!HK_IS_PAD(code)) { // SDL's own name, a word each ("PageUp" -> "Page Up"); marks spelled out
+    static const struct {
+      int key;
+      const char *name;
+    } MARKS[] = {{SDLK_PERIOD, "Period"},       {SDLK_COMMA, "Comma"},         {SDLK_EQUALS, "Equals"},
+                 {SDLK_MINUS, "Minus"},         {SDLK_LEFTBRACKET, "Left bracket"}, {SDLK_RIGHTBRACKET, "Right bracket"},
+                 {SDLK_SLASH, "Slash"},         {SDLK_BACKSLASH, "Backslash"}, {SDLK_SEMICOLON, "Semicolon"},
+                 {SDLK_QUOTE, "Quote"},         {SDLK_BACKQUOTE, "Backquote"}};
+    for (size_t i = 0; i < sizeof MARKS / sizeof *MARKS; i++)
+      if (MARKS[i].key == code) {
+        snprintf(out, size, "%s", MARKS[i].name);
+        return;
+      }
+    const char *k = SDL_GetKeyName((SDL_Keycode)code);
+    size_t at = 0;
+    for (size_t i = 0; k[i] && at + 2 < size; i++) {
+      if (i && isupper((unsigned char)k[i]) && islower((unsigned char)k[i - 1]))
+        out[at++] = ' ';
+      out[at++] = k[i];
+    }
+    out[at] = 0;
+    if (!at)
+      snprintf(out, size, "?");
+    return;
+  }
+  const char *name = pad_button_name(HK_PAD_BUTTON(code));
+  if (!strncmp(name, "D-PAD ", 6))
+    name += 6;
+  snprintf(out, size, "%s", name);
+  char *cut = strstr(out, " /");
+  if (!cut)
+    cut = strstr(out, " (");
+  if (cut)
+    *cut = 0;
+  // As the keys are written: "Select", "Right", "Paddle 1"; short names stay as they are ("L3", "R", "A").
+  if (strlen(out) > 2)
+    for (char *p = out + 1; *p; p++)
+      if (isalpha((unsigned char)p[-1]))
+        *p = (char)tolower((unsigned char)*p);
+}
+/* The settings.ini slot (hotkeyMap) a single CODE is, or -1: the pad's extra buttons, the sticks, the triggers. */
+static int hk_slot_of(int code) {
+  if (!HK_IS_PAD(code))
+    return -1;
+  int b = HK_PAD_BUTTON(code);
+  if (b == SDL_CONTROLLER_BUTTON_LEFTSTICK)
+    return PD_HOTKEY_L3;
+  if (b == SDL_CONTROLLER_BUTTON_RIGHTSTICK)
+    return PD_HOTKEY_R3;
+  if (b == REMAP_PAD_LT)
+    return PD_HOTKEY_L2;
+  if (b == REMAP_PAD_RT)
+    return PD_HOTKEY_R2;
+  for (int i = 0; i < PD_HOTKEY_BUTTONS; i++)
+    if (HOTKEY_BUTTONS[i] >= 0 && HOTKEY_BUTTONS[i] == b)
+      return i;
+  return -1;
+}
+static int hk_slot_code(int slot) {
+  return slot == PD_HOTKEY_L3   ? HK_PAD(SDL_CONTROLLER_BUTTON_LEFTSTICK)
+         : slot == PD_HOTKEY_R3 ? HK_PAD(SDL_CONTROLLER_BUTTON_RIGHTSTICK)
+         : slot == PD_HOTKEY_L2 ? HK_PAD(REMAP_PAD_LT)
+         : slot == PD_HOTKEY_R2 ? HK_PAD(REMAP_PAD_RT)
+                                : HK_PAD(HOTKEY_BUTTONS[slot]);
+}
+static void hk_chord_name(const struct hk_chord *c, char *out, size_t size) {
+  size_t at = 0;
+  out[0] = 0;
+  for (int i = 0; i < c->n && at < size; i++) {
+    char one[48];
+    hk_code_name(c->code[i], one, sizeof one);
+    at += (size_t)snprintf(out + at, size - at, "%s%s", i ? " + " : "", one);
+  }
+}
+/* ACTION's bindings for its row ("SELECT + R, F1"), "NONE" for none. */
+static void hk_row_value(int action, const struct pd_settings *st, char *out, size_t size) {
+  size_t at = 0;
+  out[0] = 0;
+  for (int k = 0; k < HK_SLOTS && at < size; k++)
+    if (hkBinds.c[action][k].n) {
+      char one[96];
+      hk_chord_name(&hkBinds.c[action][k], one, sizeof one);
+      at += (size_t)snprintf(out + at, size - at, "%s%s", at ? " · " : "", one);
+    }
+  for (int i = 0; i < PD_HOTKEY_BUTTONS && at < size; i++)
+    if (st->hotkeys[i] == action) {
+      char one[48];
+      hk_code_name(hk_slot_code(i), one, sizeof one);
+      at += (size_t)snprintf(out + at, size - at, "%s%s", at ? " · " : "", one);
+    }
+  if (!out[0])
+    snprintf(out, size, "NONE");
+}
+/* HOTKEYS' card for TITLE: the keys, buttons and triggers pressed together until every one is let go. 1 = *OUT has
+ * them, 2 = CLEAR tapped, 0 = CANCEL tapped or nothing pressed for 6 seconds (every button is the binding's, so B
+ * can't leave). POCKET_HOTKEY_BIND="pad:back+pad:start"
+ * (headless checks) is what was pressed. */
+static int hk_capture(const char *title, struct hk_chord *out) {
+  char live[160];
+  const char *items[] = {PD_MENU_MUTED "PRESS THE BUTTONS OR KEYS",
+                         PD_MENU_MUTED "HOLD SEVERAL TOGETHER FOR A COMBO, THEN LET GO",
+                         live,
+                         PD_MENU_MUTED "NOTHING IN 6 SECONDS: NOTHING CHANGES",
+                         "CLEAR",
+                         "CANCEL"};
+  struct pd_menu m;
+  pd_menu_init(&m, title, items, 6);
+  m.selected = 5;
+  kitFoot = "Tap Clear or Cancel, or wait";
+  memset(&chordGot, 0, sizeof chordGot);
+  chordHeld = 0;
+  chordDone = false;
+  chordWant = true;
+  const char *fake = getenv("POCKET_HOTKEY_BIND");
+  if (fake && hk_chord_parse(fake, &chordGot))
+    chordDone = !menuFrames; // a shot: the card stays up with what was "pressed"
+  int result = 0;
+  Uint32 until = SDL_GetTicks() + 6000;
+  while (running) {
+    events();
+    if (chordDone) {
+      result = 1;
+      break;
+    }
+    if (chordGot.n)
+      until = SDL_GetTicks() + 6000;
+    else if ((Sint32)(until - SDL_GetTicks()) <= 0)
+      break;
+    int tapped = menu_taps(&m);
+    if (tapped == 4 || tapped == 5) {
+      result = tapped == 4 ? 2 : 0;
+      break;
+    }
+    if (chordGot.n) {
+      char names[140];
+      hk_chord_name(&chordGot, names, sizeof names);
+      snprintf(live, sizeof live, "%s", names);
+    } else
+      snprintf(live, sizeof live, PD_MENU_MUTED "WAITING...");
+    companion_canvas();
+    pd_menu_draw(&m, &canvas);
+    kitMenu = (settingsDepth > 0 || setupDepth > 0) && kit_menu_on() ? &m : NULL;
+    bool quit = menu_frame();
+    kitMenu = NULL;
+    if (quit)
+      break;
+  }
+  chordWant = false;
+  kitFoot = NULL;
+  held = pressed = 0; // the buttons just bound don't also press the row under them
+  *out = chordGot;
+  return result;
+}
+/* HOTKEYS: ACTION gets CHORD (REPLACE: in place of what it had). A single extra button / stick / trigger goes to
+ * settings.ini's slot, the rest to hotkeys.ini; another action that had it loses it, and the notice says so. */
+static void hk_bind(struct pd_settings *st, int action, const struct hk_chord *chord, bool replace) {
+  if (replace) {
+    hk_clear(&hkBinds, action);
+    for (int i = 0; i < PD_HOTKEY_BUTTONS; i++)
+      if (st->hotkeys[i] == action)
+        st->hotkeys[i] = 0;
+  }
+  int slot = chord->n == 1 ? hk_slot_of(chord->code[0]) : -1, from = -1;
+  int had, k;
+  if ((had = hk_find(&hkBinds, PD_HOTKEY_ACTIONS, chord, &k)) >= 0 && had != action)
+    from = had;
+  if (slot >= 0) {
+    if (st->hotkeys[slot] && st->hotkeys[slot] != action)
+      from = st->hotkeys[slot];
+    st->hotkeys[slot] = (unsigned char)action;
+    if (had >= 0) { // the same button in hotkeys.ini too: settings.ini's alone
+      memmove(&hkBinds.c[had][k], &hkBinds.c[had][k + 1], (size_t)(HK_SLOTS - 1 - k) * sizeof hkBinds.c[had][k]);
+      memset(&hkBinds.c[had][HK_SLOTS - 1], 0, sizeof hkBinds.c[had][HK_SLOTS - 1]);
+    }
+  } else
+    hk_set(&hkBinds, PD_HOTKEY_ACTIONS, action, chord);
+  if (from > 0) {
+    static char moved[96];
+    snprintf(moved, sizeof moved, "Moved here from %s", HOTKEY_ACTIONS[from]);
+    notice(moved);
+  }
+}
+static bool hk_store(void) {
+  char path[1100];
+  snprintf(path, sizeof path, "%s/hotkeys.ini", root);
+  return hk_save(&hkBinds, path, HOTKEY_FILE_NAMES, PD_HOTKEY_ACTIONS);
+}
 static int bind_wait(const char *button, bool pad) {
   char title[64], line[96];
   snprintf(title, sizeof title, "%s", button);
@@ -10655,7 +11111,7 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(ROW_STEAM_ALL, "ADD ALL TO STEAM\tEVERY GAME IN THE LIST");
       ROW(0, PD_MENU_GROUP "CONTROLS");
       ROW(ROW_BUTTONS, "GAME BUTTONS" PD_MENU_PAGE);
-      ROW(ROW_HOTKEYS, "HOTKEYS" PD_MENU_PAGE);
+      ROW(ROW_HOTKEYS, "%sHOTKEYS" PD_MENU_PAGE, menu_new(PD_NEW_HOTKEYS) ? PD_MENU_NEW : "");
       ROW(ROW_RUMBLE, "RUMBLE\t%s", st.rumble ? "ON" : "OFF");
       ROW(ROW_PC_HINTS, "CONTROL HINTS\t%s", st.hidePcHints ? "OFF" : "ON");
       ROW(0, PD_MENU_GROUP "APP");
@@ -10777,14 +11233,20 @@ static int settings_page_in(bool *foldersChanged) {
         ROW(ROW_KEY_RESET, "RESET KEYBOARD\t%s", remap.keyOwn ? "CHANGED" : "DEFAULT");
       ROW(0, PD_MENU_MUTED "GB AND GBA GAMES AND THE MENUS; A DS GAME KEEPS ITS OWN");
     } else {
-      ROW(0, PD_MENU_GROUP "TRIGGERS AND STICKS");
-      for (int r = 0; r < PD_HOTKEY_BUTTONS; r++) {
-        int i = HOTKEY_ROW_ORDER[r];
-        if (r == 4)
-          ROW(0, PD_MENU_GROUP "EXTRA BUTTONS");
-        ROW(ROW_HOTKEY0 + i, "%s\t%s", HOTKEY_BUTTON_NAMES[i], HOTKEY_ACTIONS[st.hotkeys[i]]);
+      for (size_t g = 0; g < sizeof HOTKEY_GROUPS / sizeof *HOTKEY_GROUPS; g++) {
+        ROW(0, PD_MENU_GROUP "%s", HOTKEY_GROUPS[g].group);
+        for (int i = 0; HOTKEY_GROUPS[g].actions[i] >= 0; i++) {
+          int a = HOTKEY_GROUPS[g].actions[i];
+          char value[80];
+          hk_row_value(a, &st, value, sizeof value);
+          bool fresh = a >= HA_FF_FASTER && menu_new(PD_NEW_HOTKEYS);
+          ROW(ROW_HKACT0 + a, "%s%s\t%s", fresh ? PD_MENU_NEW : "", HOTKEY_ACTIONS[a], value);
+        }
       }
-      ROW(0, PD_MENU_MUTED "IN A DS GAME L2 / R2 STAY TOUCH SCREEN / DS LAYOUT");
+      ROW(0, PD_MENU_GROUP "ALL");
+      ROW(ROW_HK_RESET, "RESET HOTKEYS");
+      ROW(0, PD_MENU_MUTED "F11, ALT + ENTER AND L3 + R3 ALWAYS SWITCH FULL SCREEN");
+      ROW(0, PD_MENU_MUTED "IN A DS GAME L2 / R2 LEFT ON NONE STAY TOUCH SCREEN / DS LAYOUT");
     }
 #undef ROW
     for (int i = 0; i < n; i++) {
@@ -11468,13 +11930,42 @@ static int settings_page_in(bool *foldersChanged) {
           remap_reload(); // the side put back follows ALL GAMES again
         focusId = id;
         save = false;
-      } else if (id >= ROW_HOTKEY0 && id < ROW_HOTKEY0 + PD_HOTKEY_BUTTONS) {
-        int b = id - ROW_HOTKEY0;
-        int action = menu_pick(HOTKEY_BUTTON_NAMES[b], HOTKEY_ACTIONS, PD_HOTKEY_ACTIONS, st.hotkeys[b]);
-        if (action < 0)
+      } else if (id >= ROW_HKACT0 && id < ROW_HKACT0 + PD_HOTKEY_ACTIONS) {
+        int a = id - ROW_HKACT0;
+        char value[80];
+        hk_row_value(a, &st, value, sizeof value);
+        int how = 0; // 0 set (in place of the others), 1 add one more, 2 clear
+        if (strcmp(value, "NONE")) {
+          static const char *const HOW[] = {"SET NEW BUTTONS", "ADD ONE MORE", "CLEAR"};
+          how = menu_pick(HOTKEY_ACTIONS[a], HOW, 3, 0);
+        }
+        struct hk_chord c;
+        int got = how == 2 ? 2 : how < 0 ? 0 : hk_capture(HOTKEY_ACTIONS[a], &c);
+        if (got == 1)
+          hk_bind(&st, a, &c, how == 0);
+        else if (got == 2) {
+          hk_clear(&hkBinds, a);
+          for (int i = 0; i < PD_HOTKEY_BUTTONS; i++)
+            if (st.hotkeys[i] == a)
+              st.hotkeys[i] = 0;
+        }
+        if (got && !hk_store())
+          notice("Couldn't save the hotkeys");
+        save = got != 0;
+        focusId = id;
+      } else if (id == ROW_HK_RESET) {
+        static const char *const SURE[] = {"KEEP THEM", "RESET TO THE DEFAULTS"};
+        if (menu_pick("RESET HOTKEYS?", SURE, 2, 0) == 1) {
+          char hk[1100];
+          snprintf(hk, sizeof hk, "%s/hotkeys.ini", root);
+          remove(hk);
+          struct pd_settings fresh;
+          pd_settings_defaults(&fresh);
+          memcpy(st.hotkeys, fresh.hotkeys, sizeof st.hotkeys);
+          notice("Hotkeys back to the defaults");
+        } else
           save = false;
-        else
-          st.hotkeys[b] = (unsigned char)action;
+        focusId = id;
       } else
         save = false;
     }
