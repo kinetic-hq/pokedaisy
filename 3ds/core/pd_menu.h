@@ -16,6 +16,9 @@
 #define PD_MENU_PAGE "\x03"
 // A label starting with PD_MENU_NEW carries the green NEW tag after it (a just-shipped feature, pd_new.h).
 #define PD_MENU_NEW "\x04"
+// A value with PD_MENU_COLUMN in it is two columns (the desktop kit's HOTKEYS: controller, keyboard); the pixel menu
+// draws only the kit's pages, so it never meets one.
+#define PD_MENU_COLUMN "\x05"
 
 enum pd_menu_focus { PD_MENU_FOCUS_LIST, PD_MENU_FOCUS_NAV, PD_MENU_FOCUS_ACTIONS };
 

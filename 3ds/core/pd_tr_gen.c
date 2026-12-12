@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[844] = {
+const struct pd_tr_entry pd_tr_table[845] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -482,6 +482,7 @@ const struct pd_tr_entry pd_tr_table[844] = {
     { "No state saved yet", { "No state saved yet", "Aucun état sauvegardé", "Noch kein Stand gespeichert", "Ancora nessuno stato salvato", "Aún no hay estados guardados", "Nenhum estado salvo ainda", "Ainda sem estado guardado" } },
     { "Nobody in the party knows FLY.", { "Nobody in the party knows FLY.", "Aucun POKéMON de l'équipe ne connaît VOL.", "Kein POKéMON im Team beherrscht FLIEGEN.", "Nessun POKéMON della squadra conosce VOLO.", "Ningún POKéMON del equipo sabe VUELO.", "Nenhum POKéMON da equipe conhece VOAR.", "Nenhum POKéMON da equipe conhece VOAR." } },
     { "Nobody yet", { "Nobody yet", "Personne pour l'instant", "Noch niemand", "Ancora nessuno", "Nadie todavía", "Ninguém ainda", "Ninguém ainda" } },
+    { "None", { "None", "Aucun", "Keine", "Nessuno", "Ninguno", "Nenhum", "Nenhum" } },
     { "None here.", { "None here.", "Rien ici.", "Hier ist nichts.", "Niente qui.", "Nada por aquí.", "Nada aqui.", "Nada aqui." } },
     { "None left in the bag.", { "None left in the bag.", "Il n'y en a plus dans le sac.", "Keins mehr im Beutel.", "Non ce ne sono più nella borsa.", "No quedan en la mochila.", "Não sobrou nenhum na mochila.", "Não resta nenhum na mochila." } },
     { "None yet", { "None yet", "Aucun pour l'instant", "Noch keine", "Ancora nessuno", "Ninguno aún", "Nenhuma ainda", "Ainda nenhuma" } },
@@ -848,4 +849,4 @@ const struct pd_tr_entry pd_tr_table[844] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 844;
+const int pd_tr_table_count = 845;

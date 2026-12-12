@@ -18,6 +18,7 @@ struct settings_view {
   SDL_Texture *logo;          // the brand mark in the bar (NULL: none)
   void (*cased)(char *s, bool words); // ALL CAPS -> sentence case (NULL: as written)
   const char *foot;                   // the foot's buttons in place of "A Choose · B Back" (NULL: those)
+  const char *cols[2]; // the column titles over rows whose value has PD_MENU_COLUMN (HOTKEYS: controller, keyboard)
   struct {
     SDL_FRect r;
     int kind, a;

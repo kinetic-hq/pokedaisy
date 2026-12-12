@@ -1109,12 +1109,13 @@ for as long as you hold them: good for mashing through text. `TURBO RATE` (in
 They aren't on any button until you give them one here.
 
 `HOTKEYS` lists every job a button can do, in groups down the left: `SPEED`,
-`ZOOM`, `SCREEN`, `MENUS`, `STATES` and `GAME`. Each row shows what does that
-job now: a keyboard key, a controller button, or a combo of up to three held
-together, such as `SELECT` + R. A job can have up to three of them. Pick a row
-and choose `SET NEW BUTTONS` (in place of what it has), `ADD ONE MORE` or
-`CLEAR`. Then press what you want and let go: hold `SELECT` and press R, and
-`SELECT` + R is the combo. Every button you press goes to the hotkey, so to
+`ZOOM`, `SCREEN`, `MENUS`, `STATES` and `GAME`. Each row has two columns:
+`Controller` (a button, or a combo of up to three held together, such as
+`SELECT` + R) and `Keyboard` (a key or a combo of keys). Pick a row and choose
+`SET CONTROLLER`, `SET KEYBOARD`, `CLEAR CONTROLLER` or `CLEAR KEYBOARD`. Then
+press what you want and let go: hold `SELECT` and press R, and `SELECT` + R is
+the combo. What you press replaces only its own column, so a new key leaves the
+controller's buttons as they were. Every button you press goes to the hotkey, so to
 leave without a change tap `CANCEL` or wait 6 seconds. A combo another job had
 moves to the one you picked, and a notice says which job it came from.
 `RESET HOTKEYS` (under `ALL`) puts every one back as it came.

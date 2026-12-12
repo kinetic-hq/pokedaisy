@@ -57,6 +57,9 @@ class SettingRow(
     val slider: SettingSlider? = null,
     /** More (or less) of the line for the label than the page's default: a long label beside a short value. */
     val labelWeight: Float? = null,
+    /** In the looks: the value as columns under the page's column titles (HOTKEYS: controller, keyboard), already
+     * worded for the screen; [value] stays the pixel pages' one-line form. */
+    val columns: List<String>? = null,
     val onClick: () -> Unit,
 )
 
